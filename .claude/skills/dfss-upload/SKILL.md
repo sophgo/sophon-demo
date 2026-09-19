@@ -18,7 +18,7 @@ description: 把模型/数据 zip 上传到 Sophgo dfss 文件服务器 /open/so
 | 用途 | 账号 | 命令形态 | 密码 |
 |------|------|----------|------|
 | **公开下载**（写进 sample 的 `download.sh`，外网用户用） | `open@sophgo.com`（URL 内嵌，免密） | `python3 -m dfss --url=open@sophgo.com:sophon-demo/<SAMPLE>/<file>.zip` | 无 |
-| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -p '<PWD>' scp -P 32022 -o StrictHostKeyChecking=no <files> upfile@172.26.175.10:/open/sophon-demo/<SAMPLE>/` | `peW5QSITzcfkmW65GoFE` |
+| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -p '<PWD>' scp -P 32022 -o StrictHostKeyChecking=no <files> upfile@172.26.175.10:/open/sophon-demo/<SAMPLE>/` | `rYVZbeVOoKe4oUcosCW0` |
 
 > 注：上传账号是 Sophgo 内部共享的 sample 发布凭证，不是个人密钥。本 skill 文件已纳入 git 跟踪，密码随之入库——若后续改为私有仓库需注意。
 
@@ -56,7 +56,7 @@ cd sam3_pkg && zip -r -q BM1684X_504.zip BM1684X_504/
 ### 2. 上传
 
 ```bash
-PWD='peW5QSITzcfkmW65GoFE'
+PWD='rYVZbeVOoKe4oUcosCW0'
 HOST=upfile@172.26.175.10
 PORT=32022
 DEST=/open/sophon-demo/SAM3/
