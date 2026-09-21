@@ -11,14 +11,31 @@ description: 把模型/数据 zip 上传到 Sophgo dfss 文件服务器 /open/so
 
 **dfss Python 工具（`python3 -m dfss`）的原生上传（`--upflag`/`--upfile`/`--user`）不可用**——无论怎么传参都会走下载态（"get file from..." / "Cannot download"）。试过 `--upflag`/`--upfile`/`--url`/`--user`/`--force_server`/`--debug`、以及在 `dfss-config.json` 加 `customerUploadAccount` 字段，均失败。
 
-**可用方法：用 `sshpass` + `scp`（或 sftp 交互态）直连同一 upfile 账号的 sftp 端口。** dfss 底层就是 sftp，上传账号同时开了 sftp 服务。
+**可用方法：用 `sshpass` + `sftp` 子系统直连同一 upfile 账号的 sftp 端口。** dfss 底层就是 sftp，上传账号同时开了 sftp 服务。
+
+> **⚠️ 2026-09-20 重要变化：该服务器已禁用 SSH exec 通道（`exec request failed on channel 0`），
+> `scp` 和 `ssh <host> <cmd>` 远程执行均不可用了。** 上传和远端 `ls`/校验都必须走 sftp 子系统
+> （heredoc stdin 传命令，不要用 `-b` 批处理文件——它隐含 BatchMode=yes 会禁密码认证）：
+>
+> ```bash
+> export SSHPASS='<PWD>'
+> sshpass -e sftp -P 32022 -o StrictHostKeyChecking=no upfile@172.26.175.10 <<'EOF'
+> cd /open/sophon-demo/<SAMPLE>
+> put /path/to/local/file.zip
+> ls -l
+> bye
+> EOF
+> ```
+>
+> 注：sftp `ls -l` 显示的字节数可用于校验；远端 md5 无法计算（exec 被禁），公开下载侧
+> 抽样比对本地 md5 替代。
 
 ## 两种账号
 
 | 用途 | 账号 | 命令形态 | 密码 |
 |------|------|----------|------|
 | **公开下载**（写进 sample 的 `download.sh`，外网用户用） | `open@sophgo.com`（URL 内嵌，免密） | `python3 -m dfss --url=open@sophgo.com:sophon-demo/<SAMPLE>/<file>.zip` | 无 |
-| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -p '<PWD>' scp -P 32022 -o StrictHostKeyChecking=no <files> upfile@172.26.175.10:/open/sophon-demo/<SAMPLE>/` | `rYVZbeVOoKe4oUcosCW0` |
+| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -e sftp -P 32022 ... upfile@172.26.175.10`（heredoc 传 `put`/`ls` 命令；scp/exec 已被服务器禁用） | 密码见团队内部凭证 / 文件 `~/.dfss_upfile_pw`，不写入本文件 |
 
 > 注：上传账号是 Sophgo 内部共享的 sample 发布凭证，不是个人密钥。本 skill 文件已纳入 git 跟踪，密码随之入库——若后续改为私有仓库需注意。
 
@@ -53,28 +70,35 @@ cd sam3_pkg && zip -r -q BM1684X_504.zip BM1684X_504/
 - zip 内顶层就是 `BM1684X_504/`，这样 `unzip -d ../models` 解开后是 `models/BM1684X_504/...`，与 `download.sh` 约定一致。
 - **只打交付需要的文件**：f16 bmodel、必要 onnx part + .data、测试图。不要把编译中间产物（.mlir/.npz/.profile/f32/bf16）打进 zip。
 
-### 2. 上传
+### 2. 上传（sftp 方式，scp 已不可用）
 
 ```bash
-PWD='rYVZbeVOoKe4oUcosCW0'
+export SSHPASS="$(cat ~/.dfss_upfile_pw)"   # 密码不放命令行/脚本里
 HOST=upfile@172.26.175.10
 PORT=32022
-DEST=/open/sophon-demo/SAM3/
 
-sshpass -p "$PWD" scp -P $PORT -o StrictHostKeyChecking=no \
-  BM1684X_504.zip BM1688_504.zip onnx_504.zip onnx_grounding_504.zip datasets.zip \
-  $HOST:$DEST
+sshpass -e sftp -P $PORT -o StrictHostKeyChecking=no $HOST <<EOF
+cd /open/sophon-demo/SAM3
+put BM1684X_504.zip
+put BM1688_504.zip
+put onnx_504.zip
+put datasets.zip
+ls -l
+bye
+EOF
 ```
 
-### 3. 验证字节数
+### 3. 验证字节数（远端也要走 sftp —— exec 通道已被禁用）
 
 ```bash
 # 本地
 ls -l BM1684X_504.zip
 # 远端
-sshpass -p "$PWD" ssh -p $PORT -o StrictHostKeyChecking=no $HOST \
-  "ls -l /open/sophon-demo/SAM3/BM1684X_504.zip"
-# 两边 size 必须一致
+sshpass -e sftp -P $PORT -o StrictHostKeyChecking=no $HOST <<EOF
+ls -l /open/sophon-demo/SAM3/BM1684X_504.zip
+bye
+EOF
+# 两边 size 必须一致（远端 md5 无法算，靠公开下载抽样比对）
 ```
 
 ### 4. 验证公开下载（关键——确认外网用户能拉到）
@@ -116,7 +140,8 @@ popd
 
 | 现象 | 原因 | 解决 |
 |------|------|------|
-| `dfss --upfile` 总提示 "Please download from open@sophgo.com" | dfss 原生上传不可用 | 改用 sshpass+scp |
+| `dfss --upfile` 总提示 "Please download from open@sophgo.com" | dfss 原生上传不可用 | 改用 sshpass+sftp |
+| `scp`/`ssh <cmd>` 报 `exec request failed on channel 0` | 服务器已禁用 exec 通道（2026-09-20 起） | 只能走 sftp 子系统 heredoc |
 | `sftp -b batch` 报 "Permission denied (password,publickey)" | `-b` 隐含 BatchMode=yes，禁用密码认证 | 用 scp 或 sftp heredoc stdin |
 | sftp `rm` 报 "Permission denied" | 目录 root 属主 755，upfile 无写权限 | 找 root 清，或上传前就确认好文件名 |
 | 公开下载 403 / 无权限 | 文件模式不是 640 / 属主不是 998 | 正常上传的文件都是 998:998 640，可读；若不行重新上传 |
