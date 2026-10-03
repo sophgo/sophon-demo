@@ -35,7 +35,7 @@ description: 把模型/数据 zip 上传到 Sophgo dfss 文件服务器 /open/so
 | 用途 | 账号 | 命令形态 | 密码 |
 |------|------|----------|------|
 | **公开下载**（写进 sample 的 `download.sh`，外网用户用） | `open@sophgo.com`（URL 内嵌，免密） | `python3 -m dfss --url=open@sophgo.com:sophon-demo/<SAMPLE>/<file>.zip` | 无 |
-| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -e sftp -P 32022 ... upfile@172.26.175.10`（heredoc 传 `put`/`ls` 命令；scp/exec 已被服务器禁用） | 密码见团队内部凭证 / 文件 `~/.dfss_upfile_pw`，不写入本文件 |
+| **内部上传**（维护 sample 时用） | `upfile` @ `172.26.175.10:32022` | `sshpass -e sftp -P 32022 ... upfile@172.26.175.10`（heredoc 传 `put`/`ls` 命令；scp/exec 已被服务器禁用） | 密码见文件 `~/.dfss_upfile_pw`，不写入本文件。**此密码会被运维不定期轮换**：连续认证失败时第一反应是问用户"密码是否变了"（详见常见坑表） |
 
 > 注：上传账号是 Sophgo 内部共享的 sample 发布凭证，不是个人密钥。本 skill 文件已纳入 git 跟踪，密码随之入库——若后续改为私有仓库需注意。
 
@@ -143,7 +143,8 @@ popd
 | `dfss --upfile` 总提示 "Please download from open@sophgo.com" | dfss 原生上传不可用 | 改用 sshpass+sftp |
 | `scp`/`ssh <cmd>` 报 `exec request failed on channel 0` | 服务器已禁用 exec 通道（2026-09-20 起） | 只能走 sftp 子系统 heredoc |
 | `sftp -b batch` 报 "Permission denied (password,publickey)" | `-b` 隐含 BatchMode=yes，禁用密码认证 | 用 scp 或 sftp heredoc stdin |
-| sftp `rm` 报 "Permission denied" | 目录 root 属主 755，upfile 无写权限 | 找 root 清，或上传前就确认好文件名 |
+| sftp 连接报 "Permission denied (password,publickey)"（heredoc 方式、密码确实传了） | **upfile 密码被运维轮换**（历史记录：2026-09-20 一次、2026-10-02 一次，均失联数日） | **重试 1-2 次仍失败就停下，直接问用户"dfss 密码是不是变了"，不要反复试密码或绕路**；拿到新密码后 `printf '<新密码>' > ~/.dfss_upfile_pw && chmod 600 ~/.dfss_upfile_pw` |
+| sftp `rm` 报 "Permission denied" | 目录 root 属主 755，upfile 无写权限 | 找 root 清，或上传前就确认好文件名；**覆盖同名旧文件可以**：`put <本地> <远端已有名>` 直接截断重写（文件本身 998 属主有写权限），传错名的冗余文件只能留着 |
 | 公开下载 403 / 无权限 | 文件模式不是 640 / 属主不是 998 | 正常上传的文件都是 998:998 640，可读；若不行重新上传 |
 | `cp` 软链只拷了链接 | grounding decoder 等是 `.orig` 软链 | `cp -L` 解引用 |
 
