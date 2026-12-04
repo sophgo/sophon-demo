@@ -6,39 +6,30 @@
 
 ## 下载板测成品
 
-0.1.1 提供本页实测的 W4BF16 主干和 F16 像素解码器。主干使用 zstd 无损压缩，按顺序切成 28 个分片（`000` 至 `027`），解码器为单个 BModel。`board-support.tar.gz` 包含配套的分词器、配置、官方提示词代码、固定 PNG 和两份 BModel 的 SHA-256 清单。[全部发布文件](https://github.com/zzttzzmyswy/sophon-demo/releases/tag/wevisone-vl-4b-v0.1.1) · [主干第一个分片](https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1/backbone.bmodel.zst.part-000) · [F16 解码器](https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1/mask.bmodel)
+CV84X6 验收使用的两份 BModel 在 DFSS 按整文件分发。下载目录为 `open@sophgo.com:/sophon-demo/WeVisOne-VL-4B/`。每个文件的完整 DFSS 地址由此目录和下表的文件名组成。
 
-在例程根目录用 Bash 执行以下命令。宿主需要 curl、GNU coreutils、xargs、tar 和 zstd。将 `WEVIS_WORK` 设为新的空目录，下载和解压合计预留 9 GB；后续若按“板端运行”再生成传输包，另预留 5 GB。
+| DFSS 文件名 | 下载到工作目录的位置 | 字节 |
+| --- | --- | ---: |
+| `weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel` | `compiled/backbone/`，保留原名 | 4,451,246,080 |
+| `wevisone_vl_4b_mask_f16_bm1684x2.bmodel` | `compiled/mask/mask.bmodel` | 45,031,424 |
+| `wevisone-vl-4b-cv84x6-support-v0.1.1.tar.gz` | 工作目录根部，解压得到 `compiled/backbone/config/`、校验清单、固定 PNG 及官方提示词代码 | 2,355,127 |
+
+在例程根目录用 Bash 执行以下命令，选择一个空的工作目录。下载和解包预留 5 GB；后续若按“板端运行”生成传输包，另预留 5 GB。
 
 ```bash
 export SAMPLE="$PWD"
 export WORK="${WEVIS_WORK:-$HOME/workspace/cv84x2/wevis-prebuilt}"
 export IMG=tpu-mlir:1.30.2-38
 mkdir -p "$WORK"
-(
-  set -euo pipefail
-  export LC_ALL=C
-  cd "$WORK"
-  mkdir -p downloads compiled/backbone compiled/mask
-  release=https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1
-  (
-    cd downloads
-    curl -fsSL --retry 5 -o SHA256SUMS.assets "$release/SHA256SUMS.assets"
-    echo '1b0d4a4a9117e62e8acf93ec23794a2854562cc1193b7348cb4f0fd526aeccef  SHA256SUMS.assets' | sha256sum -c -
-    awk '{print $2}' SHA256SUMS.assets | xargs -P 6 -I '{}' \
-      curl -fsSL --retry 5 --retry-all-errors -C - -o '{}' "$release/{}"
-    sha256sum -c SHA256SUMS.assets
-  )
-  tar -xzf downloads/board-support.tar.gz
-  backbone=compiled/backbone/weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel
-  cat downloads/backbone.bmodel.zst.part-[0-9][0-9][0-9] | zstd -dc --long=27 > "$backbone.part"
-  mv "$backbone.part" "$backbone"
-  cp downloads/mask.bmodel compiled/mask/mask.bmodel
-  sha256sum -c compiled/SHA256SUMS
-)
+python3 -m venv "$WORK/.venv-dfss"
+source "$WORK/.venv-dfss/bin/activate"
+python3 -m pip install dfss==1.11.1
+bash "$SAMPLE/scripts/download_bmodel.sh" "$WORK"
+(cd "$WORK" && sha256sum -c compiled/SHA256SUMS)
+deactivate
 ```
 
-两行模型校验均显示 `OK` 后，可直接按“板端运行”部署 `$WORK` 中的文件。主干的配套配置位于 `compiled/backbone/config/`。需要重新编译或生成官方 FP32 参考时，继续下载下面的原始权重。
+脚本对上表三个文件逐一执行 `python3 -m dfss --url="open@sophgo.com:/sophon-demo/WeVisOne-VL-4B/<文件名>"` 并校验 SHA-256，然后按表中路径安装。主干和解码器分别显示 `OK` 后，可直接按“板端运行”部署。两份 BModel 的验收 SHA-256 见下表。需要重新编译或生成官方 FP32 参考时，继续下载原始权重。
 
 ## 原始权重与编译环境
 
