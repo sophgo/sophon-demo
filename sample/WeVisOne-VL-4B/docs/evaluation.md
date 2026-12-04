@@ -43,6 +43,22 @@ docker run --rm -v "$SAMPLE:/sample:ro" -v "$WORK:/task:ro" -w /task "$IMG" \
 
 ## 计时
 
+在板端例程根目录运行以下命令，复现主 README 的性能表。每个任务加载一次模型，预热 1 次，打印随后 3 次测量值及算术平均值。
+
+```bash
+.venv/bin/python scripts/benchmark.py referring
+.venv/bin/python scripts/benchmark.py matting
+```
+
+首 token 延迟从视觉语言主干开始预填充计到返回首 token，包含视觉编码。生成速度按后续 KV 解码步数（含产生 EOS 的一步）除以该段耗时计算。四段计时从打开图像到返回结果数组，单位为 ms，模型加载与输出写盘在计时区间外。
+
+- `decode_time` 包含读取 PNG、解码并转换为 RGB。
+- `preprocess_time` 包含从 RGB 图像和目标描述生成提示词、token 和视觉输入。
+- `inference_time` 包含主干预填充与逐 token 解码，抠图时还包含像素解码器调用及其数据传输。
+- `postprocess_time` 包含文本与框解析、像素解码器输入准备及 alpha 还原。
+
+### 整体耗时
+
 批量入口对每项任务预热 1 次、计时 3 次。定位的三次实测为 1.499、1.545、1.500 秒，抠图为 1.905、1.903、1.898 秒。耗时含图像和提示词处理、数据传输、主干推理、坐标解析及生成 alpha 数组。另在板端例程目录用 Bash `time` 记录从启动独立进程到写盘退出的耗时，各任务运行一次，分别为 19.421 和 19.688 秒。
 
 ```bash

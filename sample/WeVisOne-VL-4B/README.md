@@ -8,7 +8,10 @@
   - [3.1 使用提供的模型](#31-使用提供的模型)
   - [3.2 自行编译](#32-自行编译)
 - [4. 例程测试](#4-例程测试)
-- [5. 精度与性能](#5-精度与性能)
+- [5. 精度测试](#5-精度测试)
+- [6. 性能测试](#6-性能测试)
+  - [6.1 语言主干性能](#61-语言主干性能)
+  - [6.2 程序运行性能](#62-程序运行性能)
 
 ## 1. 简介与特性
 
@@ -67,13 +70,36 @@ python3 -m venv .venv-dfss && source .venv-dfss/bin/activate && python3 -m pip i
   --query 'the red umbrella in the lower center' --output results/matting
 ```
 
-## 5. 精度与性能
+## 5. 精度测试
 
-在同一张 256 × 256 的 `parasol.png` 上用上述描述对照腾讯 FP32 结果，两端各检出一个实例。下表为此单图测试，耗时单位为秒。
+### 5.1 测试方法
 
-| CV84X6 任务 | 框 IoU | mask IoU | alpha MAE | 预热后均值（3 次） | 含模型加载、读图和写盘（1 次） |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 定位 | 0.990559 | — | — | 1.515 | 19.421 |
-| 抠图 | 0.990559 | 0.996010 | 0.001286 | 1.902 | 19.688 |
+在板端运行[两项测试](python/README.md#3-运行两项测试)。在宿主上用同一张 256 × 256 的 `datasets/parasol.png` 和描述 `the red umbrella in the lower center` [生成腾讯 FP32 参考](docs/evaluation.md#生成官方-fp32-参考)，再[比对板端输出](docs/evaluation.md#对比板端输出)。
 
-两任务均预热 1 次；mask IoU 的前景阈值为 0.5。评分需要同一输入的官方参考 JSON 和浮点 alpha。参考生成、评分命令、逐次计时及独立解码器诊断见[精度与性能复现](docs/evaluation.md)。
+### 5.2 测试结果
+
+单图测试中，两端均检出一把红伞。`encoder_bmodel` 为视觉语言主干，抠图另用像素解码器；mask IoU 的前景阈值为 0.5。
+
+| 测试平台 | 测试程序 | encoder_bmodel | decoder_bmodel | box IoU | mask IoU | alpha MAE |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| CV84X6 | inference.py --task referring | weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel | — | 0.990559 | — | — |
+| CV84X6 | inference.py --task matting | weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel | wevisone_vl_4b_mask_f16_bm1684x2.bmodel | 0.990559 | 0.996010 | 0.001286 |
+
+## 6. 性能测试
+
+### 6.1 语言主干性能
+
+在板端例程目录执行 `.venv/bin/python scripts/benchmark.py referring`。输入同上，batch 1，预热 1 次后取 3 次均值。首 token 延迟包含视觉编码和预填充，生成速度按后续 KV 解码步数计算。
+
+| 测试平台 | 测试模型 | first token latency(s) | token per second(tokens/s) |
+| --- | --- | ---: | ---: |
+| CV84X6 | weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel | 0.274 | 10.745 |
+
+### 6.2 程序运行性能
+
+抠图执行 `.venv/bin/python scripts/benchmark.py matting`。下表为相同输入和预热条件下每张图的平均耗时，单位为 ms。抠图的推理时间包含主干和像素解码器。[计时范围与复测方法](docs/evaluation.md#计时)
+
+| 测试平台 | 测试程序 | 测试模型 | decode_time | preprocess_time | inference_time | postprocess_time |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| CV84X6 | benchmark.py referring | weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel | 4.97 | 7.04 | 1717.25 | 0.24 |
+| CV84X6 | benchmark.py matting | weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel<br>wevisone_vl_4b_mask_f16_bm1684x2.bmodel | 5.00 | 5.81 | 1755.17 | 153.63 |
