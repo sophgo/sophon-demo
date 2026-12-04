@@ -1,0 +1,12 @@
+/.cache/
+/.venv*/
+/models/
+/datasets/
+/python/config/
+/python/wevisone_vl/
+/python/*.so
+/wheels/
+/results/
+/board-results/
+__pycache__/
+/build/

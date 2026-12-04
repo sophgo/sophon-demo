@@ -187,7 +187,13 @@ def predict(backbone, config, image, task, query, max_tokens):
 def main():
     """Run the selected task and record latency from preprocessing to output arrays."""
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("backbone", "decoder", "config", "image", "output"):
+    sample = Path(__file__).resolve().parents[1]
+    models = sample / "models" / "CV84X6"
+    p.add_argument("--backbone", type=Path, default=models /
+                   "weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel")
+    p.add_argument("--decoder", type=Path, default=models / "wevisone_vl_4b_mask_f16_bm1684x2.bmodel")
+    p.add_argument("--config", type=Path, default=sample / "python/config")
+    for name in ("image", "output"):
         p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--task", choices=["referring", "matting"], required=True)
     p.add_argument("--query", required=True)

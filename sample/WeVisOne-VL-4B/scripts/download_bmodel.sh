@@ -9,9 +9,13 @@
 #===----------------------------------------------------------------------===#
 
 set -euo pipefail
-work=$(realpath -m "${1:?provide the destination directory}")
-mkdir -p "$work/compiled/backbone" "$work/compiled/mask"
-stage=$(mktemp -d "$work/.wevis-download.XXXXXXXX")
+if [[ $# -ne 1 || $1 != cv84x6_4b ]]; then
+  echo "Usage: $0 cv84x6_4b" >&2
+  exit 2
+fi
+sample=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$sample/models/CV84X6" "$sample/.cache" "$sample/datasets"
+stage=$(mktemp -d "$sample/.cache/download.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 base='open@sophgo.com:/sophon-demo/WeVisOne-VL-4B'
 
@@ -30,13 +34,14 @@ fetch() {
   )
 }
 
-backbone=weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel
-fetch "$backbone" 2de1f8441953c0b772862f1a3adeefef1a7cd289b8a39cd8e7f8a77318c9e26f \
-  "$work/compiled/backbone/$backbone"
-fetch wevisone_vl_4b_mask_f16_bm1684x2.bmodel 6194b6a1cbe59450eea93cd099048a705fd1486cc72817a8753087c71a120a94 \
-  "$work/compiled/mask/mask.bmodel"
-fetch wevisone-vl-4b-cv84x6-support-v0.1.1.tar.gz c53286de4deb0f67fac917b2c5bd5529bbfe3db0d87afb27390dde6d27adaae1 \
-  "$work/wevisone-vl-4b-cv84x6-support-v0.1.1.tar.gz"
-cd "$work"
-tar -xzf wevisone-vl-4b-cv84x6-support-v0.1.1.tar.gz
-sha256sum -c compiled/SHA256SUMS
+while read -r digest path; do
+  fetch "${path##*/}" "$digest" "$sample/$path"
+done < "$sample/scripts/bmodels.sha256"
+
+support=wevisone-vl-4b-cv84x6-support-v0.1.1.tar.gz
+fetch "$support" c53286de4deb0f67fac917b2c5bd5529bbfe3db0d87afb27390dde6d27adaae1 "$sample/.cache/$support"
+tar -xzf "$sample/.cache/$support" -C "$stage"
+upstream="$stage/WeVisOne-VL-80ecbdddb9526727c312f2c837d97e0ddf04e01f"
+cp -R "$stage/compiled/backbone/config" "$upstream/wevisone_vl" "$sample/python/"
+cp "$upstream/LICENSE" "$sample/python/wevisone_vl/LICENSE"
+cp "$stage/datasets/parasol.png" "$sample/datasets/"

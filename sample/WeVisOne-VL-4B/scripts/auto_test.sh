@@ -39,19 +39,24 @@ case "$mode" in
   soc_test) ;;
   *) echo "Unsupported mode: $mode" >&2; exit 2 ;;
 esac
-shopt -s nullglob
-candidates=(compiled/backbone/*.bmodel)
-if [[ -z ${WEVIS_BACKBONE:-} && ${#candidates[@]} != 1 ]]; then
-  echo "Select the backbone with WEVIS_BACKBONE when multiple or no BModels are present" >&2
-  exit 2
+model_args=()
+if [[ ! -d "$work/models/CV84X6" && -d "$work/compiled/backbone" ]]; then
+  # Locally compiled backbones carry a build timestamp.
+  shopt -s nullglob
+  candidates=(compiled/backbone/*.bmodel)
+  if [[ -z ${WEVIS_BACKBONE:-} && ${#candidates[@]} != 1 ]]; then
+    echo "Set WEVIS_BACKBONE to the compiled backbone to test" >&2
+    exit 2
+  fi
+  model_args+=(--backbone "${WEVIS_BACKBONE:-${candidates[0]}}" --decoder compiled/mask/mask.bmodel
+               --config compiled/backbone/config)
+elif [[ -n ${WEVIS_BACKBONE:-} ]]; then
+  model_args+=(--backbone "$WEVIS_BACKBONE")
 fi
-backbone=${WEVIS_BACKBONE:-${candidates[0]}}
-decoder=compiled/mask/mask.bmodel
-config=compiled/backbone/config
 image=datasets/parasol.png
 output=board-results
 for task in referring matting; do
-  python3 "$sample/python/inference.py" --backbone "$backbone" --decoder "$decoder" \
-    --config "$config" --image "$image" --task "$task" --query "the red umbrella in the lower center" \
+  python3 "$sample/python/inference.py" "${model_args[@]}" \
+    --image "$image" --task "$task" --query "the red umbrella in the lower center" \
     --device "$device" --warmup 1 --repeat 3 --output "$output/$task"
 done
