@@ -15,7 +15,7 @@
 
 ## 1. 简介与特性
 
-WeVisOne-VL-4B 可根据单张 RGB 图像和目标描述输出定位框，在抠图模式下还会为每个目标实例生成与原图同尺寸的 alpha 掩码。本例程在 CV84X6（BM1684X2）平台上基于 Python 与 libsophon BMRT 运行，当前支持以下配置，上游源码与权重参见[腾讯参考实现](https://github.com/Tencent/WeVisOne-VL/tree/80ecbdddb9526727c312f2c837d97e0ddf04e01f)与[原始权重](https://huggingface.co/tencent/WeVisOne-VL-4B/tree/6b44a45873b4bbc7dca383922504430dc60eca23)。
+WeVisOne-VL-4B 可根据单张 RGB 图像和目标描述输出定位框，在抠图模式下还会为每个目标实例生成与原图同尺寸的 alpha 掩码。本例程在 CV84X6（BM1684X2）平台上基于 Python 与 libsophon BMRT 运行，源码与权重见[腾讯参考实现](https://github.com/Tencent/WeVisOne-VL/tree/80ecbdddb9526727c312f2c837d97e0ddf04e01f)与[原始权重](https://huggingface.co/tencent/WeVisOne-VL-4B/tree/6b44a45873b4bbc7dca383922504430dc60eca23)。
 
 - 推理规格：单图输入、batch 1、贪心解码，上下文上限为 256 token。
 - 模型精度：4 核主干采用 W4BF16 语言层、BF16 视觉编码器及 LM head；单核像素解码器采用 F16。
@@ -59,11 +59,11 @@ python3 -m venv .venv-dfss && source .venv-dfss/bin/activate && python3 -m pip i
 
 ### 3.2 自行编译
 
-如需自行编译，可在 x86 Linux 宿主机上通过 TPU-MLIR 编译主干模型和像素解码器。工具链版本、原始权重获取、转换命令及支持的量化精度见[编译说明](docs/compilation.md)。
+在 x86 Linux 宿主机上用 TPU-MLIR 编译主干和像素解码器。工具链版本、原始权重获取、转换命令及支持的精度见[编译说明](docs/compilation.md)。
 
 ## 4. 例程测试
 
-完成 [Python 环境准备](python/README.md#1-环境准备) 并在板端进入例程根目录后，即可执行单图推理。以下命令以图中下方中央的红伞为目标执行抠图，定位坐标写入 `results/matting/result.json`，第一个实例的透明度结果保存为 `alpha-0.npy` 和 `alpha-0.png`。若仅需目标定位，可将任务参数改为 `referring` 并指定独立输出目录，完整参数与定位示例见 [参数及定位示例](python/README.md#2-单图推理)：
+完成 [Python 环境准备](python/README.md#1-环境准备) 并在板端进入例程根目录后，即可执行单图推理。以下命令以图中下方中央的红伞为目标执行抠图，定位坐标写入 `results/matting/result.json`，第一个实例的透明度结果保存为 `alpha-0.npy` 和 `alpha-0.png`。若仅需目标定位，可将任务参数改为 `referring` 并指定独立输出目录，详见[参数及定位示例](python/README.md#2-单图推理)。
 
 ```bash
 .venv/bin/python python/inference.py --task matting --image datasets/parasol.png \
@@ -74,11 +74,11 @@ python3 -m venv .venv-dfss && source .venv-dfss/bin/activate && python3 -m pip i
 
 ### 5.1 测试方法
 
-精度测试以固定单图（256 × 256 的 `datasets/parasol.png`）和目标描述 `the red umbrella in the lower center` 为样本，按 batch 1 将板端 BModel 输出与腾讯官方 FP32 参考结果逐项对照。具体流程为：先在板端运行[两项测试](python/README.md#3-运行两项测试)保存定位与抠图输出，再在宿主机上使用同一输入[生成腾讯 FP32 参考](docs/evaluation.md#生成官方-fp32-参考)，最后取回板端产物并[比对板端输出](docs/evaluation.md#对比板端输出)。
+在板端按 batch 1 运行[两项测试](python/README.md#3-运行两项测试)，保存定位和抠图结果。在宿主机上用同一张 256 × 256 的 `datasets/parasol.png` 和同一段描述 `the red umbrella in the lower center` [生成腾讯 FP32 参考](docs/evaluation.md#生成官方-fp32-参考)，再取回结果并[比对板端输出](docs/evaluation.md#对比板端输出)。
 
 ### 5.2 测试结果
 
-下表为上述固定单图（batch 1）的实测对照结果：板端与官方 FP32 参考在两项任务中均检出 1 个目标实例（红伞），结果仅反映该单图用例的精度。表中 `encoder_bmodel` 为视觉语言主干，抠图任务另需加载像素解码器 `decoder_bmodel`；`mask IoU` 按前景阈值 0.5 计算，`alpha MAE` 为匹配实例的平均绝对误差。
+板端和 FP32 参考均检出一把红伞。下表为该单图的精度。`encoder_bmodel` 是视觉语言主干，抠图还需像素解码器 `decoder_bmodel`。计算 `mask IoU` 时取前景阈值 0.5，`alpha MAE` 衡量匹配实例的像素透明度平均绝对误差。
 
 | 测试平台 | 测试程序 | encoder_bmodel | decoder_bmodel | box IoU | mask IoU | alpha MAE |
 | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -97,7 +97,7 @@ python3 -m venv .venv-dfss && source .venv-dfss/bin/activate && python3 -m pip i
 
 ### 6.2 程序运行性能
 
-抠图性能在板端例程根目录执行 `.venv/bin/python scripts/benchmark.py matting` 复测。下表为相同单图输入、batch 1、预热 1 次后 3 次实测的每图平均分阶段耗时（单位：ms），计时区间覆盖从打开图像到返回结果数组，不含模型加载与结果写盘；抠图任务的 `inference_time` 同时包含主干推理与像素解码器调用。各阶段计时边界与完整复测方法见[计时范围与复测方法](docs/evaluation.md#计时)。
+在板端例程根目录执行 `.venv/bin/python scripts/benchmark.py matting` 复测抠图。两项任务均使用上述单图，batch 1，预热 1 次后取 3 次均值，单位为 ms/图。计时从打开图像到返回结果数组。抠图的 `inference_time` 包含主干和像素解码器调用。详见[计时范围与复测方法](docs/evaluation.md#计时)。
 
 | 测试平台 | 测试程序 | 测试模型 | decode_time | preprocess_time | inference_time | postprocess_time |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
