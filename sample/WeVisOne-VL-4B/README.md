@@ -4,7 +4,43 @@
 
 当前入口使用静态 batch 1、256 × 256 视觉输入、256 token 上下文、贪心解码。测试图已固定为正方形，同一个 PNG 同时提供给参考端和板端。覆盖任务为 `referring` 和 `matting`。[官方源码](https://github.com/Tencent/WeVisOne-VL/tree/80ecbdddb9526727c312f2c837d97e0ddf04e01f) · [官方权重](https://huggingface.co/tencent/WeVisOne-VL-4B/tree/6b44a45873b4bbc7dca383922504430dc60eca23)
 
-## 环境与下载
+## 下载板测成品
+
+0.1.1 提供本页实测的 W4BF16 主干和 F16 像素解码器。主干使用 zstd 无损压缩，按顺序切成 28 个分片（`000` 至 `027`），解码器为单个 BModel。`board-support.tar.gz` 包含配套的分词器、配置、官方提示词代码、固定 PNG 和两份 BModel 的 SHA-256 清单。[全部发布文件](https://github.com/zzttzzmyswy/sophon-demo/releases/tag/wevisone-vl-4b-v0.1.1) · [主干第一个分片](https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1/backbone.bmodel.zst.part-000) · [F16 解码器](https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1/mask.bmodel)
+
+在例程根目录用 Bash 执行以下命令。宿主需要 curl、GNU coreutils、xargs、tar 和 zstd。将 `WEVIS_WORK` 设为新的空目录，下载和解压合计预留 9 GB；后续若按“板端运行”再生成传输包，另预留 5 GB。
+
+```bash
+export SAMPLE="$PWD"
+export WORK="${WEVIS_WORK:-$HOME/workspace/cv84x2/wevis-prebuilt}"
+export IMG=tpu-mlir:1.30.2-38
+mkdir -p "$WORK"
+(
+  set -euo pipefail
+  export LC_ALL=C
+  cd "$WORK"
+  mkdir -p downloads compiled/backbone compiled/mask
+  release=https://github.com/zzttzzmyswy/sophon-demo/releases/download/wevisone-vl-4b-v0.1.1
+  (
+    cd downloads
+    curl -fsSL --retry 5 -o SHA256SUMS.assets "$release/SHA256SUMS.assets"
+    echo '1b0d4a4a9117e62e8acf93ec23794a2854562cc1193b7348cb4f0fd526aeccef  SHA256SUMS.assets' | sha256sum -c -
+    awk '{print $2}' SHA256SUMS.assets | xargs -P 6 -I '{}' \
+      curl -fsSL --retry 5 --retry-all-errors -C - -o '{}' "$release/{}"
+    sha256sum -c SHA256SUMS.assets
+  )
+  tar -xzf downloads/board-support.tar.gz
+  backbone=compiled/backbone/weights_w4bf16_seq256_bm1684x2_4core_static_20261204_144905.bmodel
+  cat downloads/backbone.bmodel.zst.part-[0-9][0-9][0-9] | zstd -dc --long=27 > "$backbone.part"
+  mv "$backbone.part" "$backbone"
+  cp downloads/mask.bmodel compiled/mask/mask.bmodel
+  sha256sum -c compiled/SHA256SUMS
+)
+```
+
+两行模型校验均显示 `OK` 后，可直接按“板端运行”部署 `$WORK` 中的文件。主干的配套配置位于 `compiled/backbone/config/`。需要重新编译或生成官方 FP32 参考时，继续下载下面的原始权重。
+
+## 原始权重与编译环境
 
 宿主实测为 x86-64 Linux、Docker 29.10.1、Python 3.14.10 和 Pillow 13.0.0，下载脚本还使用 Bash、curl 和 sha256sum。编译镜像为设备 SDK 配套的 `tpu-mlir:1.30.2-38`，镜像 ID 为 `sha256:c0557edd68801aa3eb63ff0200475f4f9079e8f16017f684b533f6812bb201d9`。编译器版本为 `v1.30.2-20260831`，容器含 PyTorch 2.11.0+cpu、Transformers 5.6.2、ONNX 1.14.1。编译器脚本校验它所使用的两个源文件的 SHA256。已安装 Docker 的宿主可用 `docker load -i <SDK 提供的镜像 tar>` 导入镜像。
 
