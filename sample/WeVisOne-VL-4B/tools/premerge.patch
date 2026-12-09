@@ -1,0 +1,32 @@
+# Copyright (C) 2025 OEM Technologies Inc.  All rights reserved.
+# TPU-MLIR is licensed under the 2-Clause BSD License except for third-party components.
+# Copyright (C) 2026 Sophgo Technologies Inc. All rights reserved.
+# SOPHON-DEMO is licensed under the 2-Clause BSD License except for third-party components.
+--- a/llm/Qwen3VLConverter.py
++++ b/llm/Qwen3VLConverter.py
+@@ -372 +372 @@
+-            [out_shape] * out_num,
++            [out_shape] * out_num + [[patches, self.embed_dim]] * out_num,
+@@ -599,0 +600 @@
++        raw_levels = deepstack_list + [new_op]
+@@ -608 +609 @@
+-        vit_mlir.create_return_op(ret_ops)
++        vit_mlir.create_return_op(ret_ops + raw_levels)
+--- a/llm/LlmConverter.py
++++ b/llm/LlmConverter.py
+@@ -94 +94 @@
+-        self.max_workers = max(cpu_count, 4)
++        self.max_workers = min(cpu_count, int(os.environ.get("WEVIS_COMPILE_JOBS", "4")))
+@@ -296 +296 @@
+-            f'--addr_mode {addr_mode}',
++            '--addr_mode basic',  # BM1684X2 host I/O on libsophon 0.4.16.
+@@ -738,0 +739 @@
++        self.set_common_weight(norm, lmhead_weights, self.rmsnorm_type)
+@@ -841,3 +842 @@
+-            if self.num_device > 1:
+-                weight_op = lmhead_mlir.create_weight_op(norm_path, [1, self.hidden_size])
+-                input_op = self.rms_norm(lmhead_mlir, input_op, norm)
++            input_op = self.rms_norm(lmhead_mlir, input_op, norm)
+@@ -1940 +1939 @@
+-        do_norm = self.num_device < 2 and idx == self.num_layers - 1
++        do_norm = False  # WeVisOne consumes the raw final state before LM-head normalization.
