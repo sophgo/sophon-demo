@@ -68,12 +68,13 @@ sudo reboot
 
 > **注意：**
 > 1. 下载BModel之前，应该保证存储空间大于10G (bmodel文件大小，35B模型较大)
+> 2. Qwen3.6-35B-A3B 128k模型（约20GB）加载时占用NPU内存约25GB（sophon-sail例程实测峰值24.7GB），请确认设备的NPU内存足够
 
 ```bash
 # 安装unzip，若已安装请跳过，非ubuntu系统视情况使用yum或其他方式安装
 sudo apt install unzip
 chmod -R +x scripts/
-./scripts/download_bmodel.sh all # 提供了all|bm1684x_2b|bm1684x_4b|bm1684x_9b|bm1688|cv84x6_08b|cv84x6_2b|cv84x6_4b|cv84x6_9b|cv84x6_35b|cv84x6_35b_3.6模型的下载
+./scripts/download_bmodel.sh all # 提供了all|bm1684x_2b|bm1684x_4b|bm1684x_9b|bm1688|cv84x6_08b|cv84x6_2b|cv84x6_4b|cv84x6_9b|cv84x6_35b|cv84x6_35b_3.6|cv84x6_35b_3.6_128k模型的下载
 ```
 
 执行下载脚本，将所有的模型都下载后，目录结构如下：
@@ -107,7 +108,8 @@ chmod -R +x scripts/
 |   |   ├── qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260917_182047.bmodel
 |   |   ├── qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260918_122058.bmodel  # 支持历史上下文，MoE(256专家/8活跃)
 |   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260924_162342.bmodel  # Qwen3.6-35B-A3B，int4-mixed AutoRound
-|   |   └── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel  # 支持历史上下文
+|   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel  # 支持历史上下文
+|   |   └── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq131072_cv84x6_4core_history_dynamic_20261211_144754.bmodel  # 支持历史上下文，上下文长度为128k，通过`./scripts/download_bmodel.sh cv84x6_35b_3.6_128k`下载
 |   └── BM1688
 |       ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260415_212627.bmodel
 |       ├── qwen3.5-2b-int4-autoround_w4bf16_seq8192_bm1688_2core_history_dynamic_20260722_160000.bmodel  # 支持历史上下文，上下文长度为8k
@@ -127,13 +129,16 @@ Qwen3.5模型编译需要依赖[transformers官方仓库](https://github.com/hug
 
 - 模型编译前需要安装最新版本TPU-MLIR，具体可参考[TPU-MLIR环境搭建](../../docs/Environment_Install_Guide.md#1-tpu-mlir环境搭建)创建并进入docker环境。
 
-- 进入docker环境后需要安装TPU-MLIR。本例程需要的TPU-MLIR版本较新（v1.30.beta.0-g209892d9f-20261105，含CV84X6多核bmodel编译支持），这里提供一个whl包供下载安装：
+- 进入docker环境后需要安装TPU-MLIR。本例程提供一个whl包（v1.30.beta.0-97-g76f1a2948-20261211，基于TPU-MLIR master，含CV84X6多核bmodel编译支持及CV84X6多核dynamic算子分发修复），供下载安装：
 ```bash
 pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
-python3 -m dfss --url=open@sophgo.com:/sophon-demo/common/tpu-mlir/cv84x6/tpu_mlir-1.30b0-py3-none-any.whl
-pip install tpu_mlir-1.30b0-py3-none-any.whl
+python3 -m dfss --url=open@sophgo.com:/sophon-demo/common/tpu-mlir/cv84x6/tpu_mlir-1.30b0.post20261211-py3-none-any.whl
+pip install tpu_mlir-1.30b0.post20261211-py3-none-any.whl
 ```
-> **注意：** 2026-11-06 前下载的旧版whl缺少`libppl_dyn_host_cv84x6.so`（CV84X6多核编译需要），如编译报缺少ppl相关库或编译失败，请重新执行上面的下载命令覆盖安装最新whl。
+> **注意：**
+> 1. 该whl基于TPU-MLIR master（f565b88ab）并带有CV84X6多核dynamic算子分发的修复；TPU-MLIR master在2026-11-16之后、带此修复之前的版本，编译出的CV84X6多核模型在prefill阶段会卡死。
+> 2. 此whl不再强制动态编译，编译时需要加`--dynamic`参数（下方命令均已带上）。
+> 3. CV84X6平台编译时`-c`参数使用`cv84x6`。
 
 - 安装依赖
 ```bash
@@ -163,43 +168,43 @@ git clone https://huggingface.co/Intel/Qwen3.5-0.8B-int4-AutoRound
 ``` shell
 # 如果有提示transformers/torch版本问题，pip3 install transformers torchvision -U
 # 这里max_input_length指定最大输入长度，如果不指定则为-s指定的长度
-llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c bm1684x --out_dir qwen3.5_2b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c bm1684x --out_dir qwen3.5_2b --max_pixels 768,768 --dynamic
 ``` 
 
 编译84X6平台的模型时，将`-c`参数改为`cv84x6`即可（默认使用4个TPU核编译，即4core模型）：
 ``` shell
-llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_2b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_2b --max_pixels 768,768 --dynamic
 ``` 
 
 若需要只使用单个TPU核的单核模型，可加上`--num_core 1`参数：
 ``` shell
-llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 1 --out_dir qwen3.5_2b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 1 --out_dir qwen3.5_2b --max_pixels 768,768 --dynamic
 ``` 
 
 若需要2核/3核模型，将`--num_core`改为`2`或`3`即可（0.8B/2B支持1~4核；4B/9B目前支持1/2/4核，`--num_core 3`编译存在已知问题暂不可用）：
 ``` shell
-llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 2 --out_dir qwen3.5_2b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-2B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 2 --out_dir qwen3.5_2b --max_pixels 768,768 --dynamic
 ``` 
 
 默认情况下，模型不支持历史上下文；--use_history_kv参数是必需的；使用--chunk_length指定每次预填充处理的最大长度；如果未指定，则默认为seq_length的1/4。当实际输入超过该值时，将执行多次预填充运行；历史KV长度固定为seq_length。
 ``` shell
-llm_convert.py -m /workspace/Qwen3.5/Qwen3.5-4B-int4-AutoRound -s 8192 -c bm1684x --out_dir qwen3.5_kv --use_history_kv --chunk_length 1024
+llm_convert.py -m /workspace/Qwen3.5/Qwen3.5-4B-int4-AutoRound -s 8192 -c bm1684x --out_dir qwen3.5_kv --use_history_kv --chunk_length 1024 --dynamic
 ```
 
 - **编译0.8B模型**（Qwen3.5-0.8B，混合线性注意力架构：每4层中3层linear_attention + 1层full_attention，需transformers≥5.3.0）
 
 ``` shell
 # 编译4core模型
-llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_0.8b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_0.8b --max_pixels 768,768 --dynamic
 
 # 编译单核模型
-llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 1 --out_dir qwen3.5_0.8b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 1 --out_dir qwen3.5_0.8b --max_pixels 768,768 --dynamic
 
 # 编译2核/3核模型（将 --num_core 改为 2 或 3）
-llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 2 --out_dir qwen3.5_0.8b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound --max_input_length 1024 -s 2048 --quantize w4bf16 -c cv84x6 --num_core 2 --out_dir qwen3.5_0.8b --max_pixels 768,768 --dynamic
 
 # 编译支持历史上下文的模型（seq8192）
-llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound -s 8192 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_0.8b_kv --use_history_kv --chunk_length 1024 --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound -s 8192 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_0.8b_kv --use_history_kv --chunk_length 1024 --max_pixels 768,768 --dynamic
 ```
 
 - **编译35B MoE模型**（Qwen3.5-35B-A3B，MoE架构，256专家/8活跃，约3B激活参数，INT4 AutoRound量化）
@@ -209,16 +214,16 @@ llm_convert.py -m /workspace/Qwen3.5-0.8B-int4-AutoRound -s 8192 --quantize w4bf
 git clone https://huggingface.co/Intel/Qwen3.5-35B-A3B-int4-AutoRound
 
 # 编译base模型（默认4core）
-llm_convert.py -m /workspace/Qwen3.5-35B-A3B-int4-AutoRound -s 2048 --quantize w4bf16 -c bm1684x2 --out_dir qwen3.5_35b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.5-35B-A3B-int4-AutoRound -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_35b --max_pixels 768,768 --dynamic
 
 # 编译history模型（支持多轮对话）
-llm_convert.py -m /workspace/Qwen3.5-35B-A3B-int4-AutoRound -s 2048 --quantize w4bf16 -c bm1684x2 --out_dir qwen3.5_35b_kv --max_pixels 768,768 --use_history_kv
+llm_convert.py -m /workspace/Qwen3.5-35B-A3B-int4-AutoRound -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.5_35b_kv --max_pixels 768,768 --use_history_kv --dynamic
 ```
 
 > **注意：**
 > 1. 35B模型使用MoE架构，llm_convert.py已支持`qwen3_5_moe`模型类型，无需额外参数；
 > 2. 编译35B模型需要较大内存（建议32GB以上）和磁盘空间（临时文件可能达数十GB），编译时间也较长；
-> 3. `-c`参数使用`bm1684x2`（实际编译target），文档中统一使用CV84X6指代该平台；
+> 3. CV84X6平台`-c`参数使用`cv84x6`；
 > 4. 35B模型运行在Python端无需任何代码改动，`qwen3_5.py`自动适配模型层数和hidden_size。
 编译完成后，在指定目录`qwen3.5_2b`生成`qwen3.5-xxx.bmodel`和`config`
 
@@ -229,10 +234,13 @@ llm_convert.py -m /workspace/Qwen3.5-35B-A3B-int4-AutoRound -s 2048 --quantize w
 git clone https://huggingface.co/Intel/Qwen3.6-35B-A3B-int4-mixed-AutoRound
 
 # 编译base模型（默认4core）
-llm_convert.py -m /workspace/Qwen3.6-35B-A3B-int4-mixed-AutoRound -s 2048 --quantize w4bf16 -c bm1684x2 --out_dir qwen3.6_35b --max_pixels 768,768
+llm_convert.py -m /workspace/Qwen3.6-35B-A3B-int4-mixed-AutoRound -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.6_35b --max_pixels 768,768 --dynamic
 
 # 编译history模型（支持多轮对话）
-llm_convert.py -m /workspace/Qwen3.6-35B-A3B-int4-mixed-AutoRound -s 2048 --quantize w4bf16 -c bm1684x2 --out_dir qwen3.6_35b_kv --max_pixels 768,768 --use_history_kv
+llm_convert.py -m /workspace/Qwen3.6-35B-A3B-int4-mixed-AutoRound -s 2048 --quantize w4bf16 -c cv84x6 --out_dir qwen3.6_35b_kv --max_pixels 768,768 --use_history_kv --dynamic
+
+# 编译128k长上下文history模型（支持多轮对话，每次预填充最长2048个token；`cv84x6_35b_3.6_128k`对应的模型）
+llm_convert.py -m /workspace/Qwen3.6-35B-A3B-int4-mixed-AutoRound -s 131072 --quantize w4bf16 -c cv84x6 --use_history_kv --chunk_length 2048 --out_dir qwen3.6_35b_128k_kv --max_pixels 768,768 --dynamic
 ```
 
 > **注意：**
@@ -280,6 +288,7 @@ python3 qwen3_5.py -m ../models/BM1684X/qwen3.5-2b-int4-autoround_w4bf16_seq2048
 |    SE13-64    | qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260918_122058.bmodel  |         2.571           |        23.42           |
 |    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260924_162342.bmodel  |        3.917           |        17.92           |
 |    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel  |        3.406           |        17.90           |
+|    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq131072_cv84x6_4core_history_dynamic_20261211_144754.bmodel  |        2.261           |        14.46           |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性，且与输入也有关；
