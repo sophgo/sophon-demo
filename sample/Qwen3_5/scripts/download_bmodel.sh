@@ -128,6 +128,15 @@ function download_cv84x6_35b_3.6 {
     popd
 }
 
+function download_cv84x6_35b_3.6_128k {
+    if [ ! -d "../models/CV84X6" ]; then
+        mkdir -p ../models/CV84X6
+    fi
+    pushd ../models/CV84X6
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq131072_cv84x6_4core_history_dynamic_20261211_144754.bmodel
+    popd
+}
+
 if [ "$1" == "bm1684x_2b" ]; then
     download_datasets
     download_bm1684x_2b
@@ -158,6 +167,9 @@ elif [ "$1" == "cv84x6_35b" ]; then
 elif [ "$1" == "cv84x6_35b_3.6" ]; then
     download_datasets
     download_cv84x6_35b_3.6
+elif [ "$1" == "cv84x6_35b_3.6_128k" ]; then
+    download_datasets
+    download_cv84x6_35b_3.6_128k
 elif [ "$1" == "all" ]; then
     download_datasets
     download_bm1684x_2b
@@ -171,6 +183,6 @@ elif [ "$1" == "all" ]; then
     download_cv84x6_35b
 else
     echo "Error Parameter"
-    echo "Usage: $0 [all|bm1684x_2b|bm1684x_4b|bm1684x_9b|bm1688|cv84x6_08b|cv84x6_2b|cv84x6_4b|cv84x6_9b|cv84x6_35b|cv84x6_35b_3.6]"
+    echo "Usage: $0 [all|bm1684x_2b|bm1684x_4b|bm1684x_9b|bm1688|cv84x6_08b|cv84x6_2b|cv84x6_4b|cv84x6_9b|cv84x6_35b|cv84x6_35b_3.6|cv84x6_35b_3.6_128k]"
     exit 1
 fi
