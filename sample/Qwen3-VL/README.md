@@ -72,7 +72,7 @@ sudo reboot
 # 安装unzip，若已安装请跳过，非ubuntu系统视情况使用yum或其他方式安装
 sudo apt install unzip
 chmod -R +x scripts/
-./scripts/download_bmodel.sh all # 提供了五种all|bm1684x_4b|bm1684x_8b|bm1688|cv84x6_4b模型的下载
+./scripts/download_bmodel.sh all # 提供了all|bm1684x_4b|bm1684x_8b|bm1688|cv84x6_4b|cv84x6_8b模型的下载
 ```
 
 执行下载脚本，将所有的模型都下载后，目录结构如下：
@@ -85,7 +85,8 @@ chmod -R +x scripts/
 |   ├── BM1688
 |   |   └── qwen3-vl-4b-instruct_w4bf16_seq2048_bm1688_2core_20251026_141708.bmodel
 |   └── CV84X6
-|       └── qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20260920_184236.bmodel    # 使用TPU-MLIR编译，用于CV84X6的Qwen3-VL BModel，上下文长度为2k，4核动态
+|       ├── qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_190258.bmodel    # 使用TPU-MLIR编译，用于CV84X6的Qwen3-VL BModel，上下文长度为2k，4核动态
+|       └── qwen3-vl-8b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_191427.bmodel    # Qwen3-VL-8B，上下文长度为2k，4核动态，通过`./scripts/download_bmodel.sh cv84x6_8b`下载
 └── datasets
     ├── images                                                               # 测试图片目录
     └── videos                                                               # 测试视频目录
@@ -103,11 +104,12 @@ Qwen3-VL模型编译需要依赖[transformers官方仓库](https://github.com/hu
 
 - 模型编译前需要安装最新版本TPU-MLIR，具体可参考[TPU-MLIR环境搭建](../../docs/Environment_Install_Guide.md#1-tpu-mlir环境搭建)创建并进入docker环境。
 
-- 进入docker环境后需要安装TPU-MLIR。本例程需要的TPU-MLIR版本较新，这里提供一个whl包供下载安装：
+- 进入docker环境后需要安装TPU-MLIR。本例程提供一个whl包（v1.30.beta.0-97-g76f1a2948-20261211，基于TPU-MLIR master，含CV84X6多核bmodel编译支持及CV84X6多核dynamic算子分发修复），供下载安装：
 ```bash
-python3 -m dfss --url=open@sophgo.com:sophon-demo/Qwen3_VL/tpu_mlir-1.18b0-py3-none-any.whl
-pip3 install tpu_mlir-1.18b0-py3-none-any.whl --force-reinstall
+python3 -m dfss --url=open@sophgo.com:/sophon-demo/common/tpu-mlir/cv84x6/tpu_mlir-1.30b0.post20261211-py3-none-any.whl
+pip3 install tpu_mlir-1.30b0.post20261211-py3-none-any.whl
 ```
+> **注意：** TPU-MLIR master在2026-11-16之后、带CV84X6多核dynamic算子分发修复之前的版本，编译出的CV84X6多核模型在prefill阶段会卡死，请使用上面的whl编译。
 
 - 安装依赖
 ```bash
@@ -159,7 +161,8 @@ python qwen3_vl.py -m /models/BM1684X/qwen3-vl-4b-instruct_w4bf16_seq2048_bm1684
 |    SE7-32    | qwen3-vl-8b-instruct_w4bf16_seq2048_bm1684x_1dev_20251026_145323.bmodel  |        2.642           |        6.643          |
 |    SE7-32    | qwen3-vl-4b-instruct_w4bf16_seq2048_bm1684x_1dev_20251026_141347.bmodel  |        1.645           |        10.718           |
 |    SE9-16    | qwen3-vl-4b-instruct_w4bf16_seq2048_bm1688_2core_20251026_141708.bmodel  |        5.411          |          5.486         |
-|    SE13-64   | qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20260920_184236.bmodel |        1.518           |        14.49           |
+|    SE13-64   | qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_190258.bmodel |        0.98            |        18.3           |
+|    SE13-64   | qwen3-vl-8b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_191427.bmodel |        1.16            |        13.2           |
 
 > **测试说明**：  
 >1. 性能测试结果具有一定的波动性，且与输入也有关，此处结果是对12张照片测试后取的平均值；
