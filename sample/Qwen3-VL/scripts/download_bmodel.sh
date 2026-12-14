@@ -51,7 +51,16 @@ function download_cv84x6_4b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_VL/qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20260920_184236.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_VL/qwen3-vl-4b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_190258.bmodel
+    popd
+}
+
+function download_cv84x6_8b {
+    if [ ! -d "../models/CV84X6" ]; then
+        mkdir -p ../models/CV84X6
+    fi
+    pushd ../models/CV84X6
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_VL/qwen3-vl-8b-instruct_w4bf16_seq2048_cv84x6_4core_dynamic_20261212_191427.bmodel
     popd
 }
 
@@ -67,14 +76,18 @@ elif [ "$1" == "bm1688" ]; then
 elif [ "$1" == "cv84x6_4b" ]; then
     download_datasets
     download_cv84x6_4b
+elif [ "$1" == "cv84x6_8b" ]; then
+    download_datasets
+    download_cv84x6_8b
 elif [ "$1" == "all" ]; then
     download_datasets
     download_bm1684x_4b
     download_bm1684x_8b
     download_bm1688
     download_cv84x6_4b
+    download_cv84x6_8b
 else
     echo "Error Parameter"
-    echo "Usage: $0 [all|bm1684x_4b|bm1684x_8b|bm1688|cv84x6_4b]"
+    echo "Usage: $0 [all|bm1684x_4b|bm1684x_8b|bm1688|cv84x6_4b|cv84x6_8b]"
     exit 1
 fi
