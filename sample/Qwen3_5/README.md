@@ -70,6 +70,7 @@ sudo reboot
 > 1. 下载BModel之前，应该保证存储空间大于10G (bmodel文件大小，35B模型较大)
 > 2. Qwen3.6-35B-A3B 128k模型（约20GB）加载时占用NPU内存约25GB（sophon-sail例程实测峰值24.7GB），请确认设备的NPU内存足够
 
+> 3. 0.8B的1core/2core模型（20261212版本）内置了支持多进程并行的固件，多个进程可以同时运行；进程不绑定TPU核运行时需要配套的新版bmtpu驱动，旧版驱动下请将各进程绑定到不同的TPU核。
 ```bash
 # 安装unzip，若已安装请跳过，非ubuntu系统视情况使用yum或其他方式安装
 sudo apt install unzip
@@ -87,8 +88,8 @@ chmod -R +x scripts/
 |   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_144422.bmodel
 |   |   └── qwen3.5-9b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_150658.bmodel  
 |   ├── CV84X6
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261029_204708.bmodel
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261103_163740.bmodel
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261212_185804.bmodel  # 20261212更新，支持多进程并行
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261212_190151.bmodel  # 20261212更新，支持多进程并行
 |   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261103_164012.bmodel
 |   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261029_204926.bmodel
 |   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261029_205126.bmodel  # 支持历史上下文，上下文长度为8k
@@ -269,8 +270,8 @@ python3 qwen3_5.py -m ../models/BM1684X/qwen3.5-2b-int4-autoround_w4bf16_seq2048
 |    SE7-32    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_150658.bmodel  |          1.189       |           8.20         |
 |    SE9-16    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260415_212627.bmodel  |        1.799           |        11.860           |
 |    SE9-16    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260416_145112.bmodel  |        2.882          |        6.299           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261029_204708.bmodel  |         1.320           |        35.35           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261103_163740.bmodel  |         0.868           |        51.89           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261212_185804.bmodel  |         1.218           |        39.86           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261212_190151.bmodel  |         0.774           |        55.13           |
 |    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261103_164012.bmodel  |         0.681           |        55.20           |
 |    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261029_204926.bmodel  |         0.676           |        56.11           |
 |    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261029_205126.bmodel  |         0.510           |        50.87           |
