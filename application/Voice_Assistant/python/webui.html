@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice_Assistant</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 20px; }
+  #log { border: 1px solid #ddd; border-radius: 8px; padding: 12px; min-height: 160px; max-height: 420px; overflow-y: auto; margin-bottom: 12px; }
+  .turn { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+  .label { color: #888; font-size: 12px; }
+  .user { color: #1a5fb4; white-space: pre-wrap; }
+  .answer { white-space: pre-wrap; }
+  .meta { color: #999; font-size: 12px; margin-top: 4px; }
+  .error { color: #c01c28; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=text] { flex: 1; min-width: 200px; padding: 8px; font-size: 15px; }
+  button { padding: 8px 14px; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #rec { background: #c01c28; color: white; border: none; border-radius: 4px; }
+  #rec.recording { background: #e5a50a; color: #222; }
+  audio { width: 100%; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>语音助手（上传音频 / 浏览器录音 / 输入文字）</h1>
+<div id="log"></div>
+<div class="row">
+  <button id="rec">开始录音</button>
+  <input type="file" id="file" accept="audio/*">
+  <button id="reset">新对话</button>
+</div>
+<div class="row">
+  <input type="text" id="text" placeholder="输入文字，按回车发送">
+  <button id="send">发送</button>
+</div>
+
+<script>
+const logEl = document.getElementById("log");
+const recBtn = document.getElementById("rec");
+const sendBtn = document.getElementById("send");
+const resetBtn = document.getElementById("reset");
+const textEl = document.getElementById("text");
+const fileEl = document.getElementById("file");
+
+function addTurn() {
+  const div = document.createElement("div");
+  div.className = "turn";
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+  return div;
+}
+
+function showError(div, message) {
+  const p = document.createElement("div");
+  p.className = "error";
+  p.textContent = "出错：" + message;
+  div.appendChild(p);
+}
+
+function showResult(div, data) {
+  const answerLabel = document.createElement("div");
+  answerLabel.className = "label";
+  answerLabel.textContent = "回答";
+  div.appendChild(answerLabel);
+  const answer = document.createElement("div");
+  answer.className = "answer";
+  answer.textContent = data.answer;
+  div.appendChild(answer);
+  if (data.audio_url) {
+    const player = document.createElement("audio");
+    player.controls = true;
+    player.src = data.audio_url;
+    div.appendChild(player);
+    player.play().catch(() => {});
+  }
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const parts = [];
+  if (data.asr_sec != null) parts.push("识别 " + data.asr_sec.toFixed(2) + " s");
+  if (data.llm_sec != null) parts.push("回答 " + data.llm_sec.toFixed(2) + " s" + (data.ftl != null ? "（首字 " + data.ftl.toFixed(2) + " s）" : ""));
+  if (data.tts_sec != null) parts.push("合成 " + data.tts_sec.toFixed(2) + " s");
+  meta.textContent = parts.join("，");
+  div.appendChild(meta);
+}
+
+async function postChat(body, div) {
+  const response = await fetch("/api/chat", body);
+  const data = await response.json().catch(() => ({error: "服务器返回格式错误"}));
+  if (!response.ok) { showError(div, data.error || ("HTTP " + response.status)); return; }
+  if (data.asr_text) {
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = "识别文字";
+    div.insertBefore(label, div.firstChild);
+    const asr = document.createElement("div");
+    asr.className = "user";
+    asr.textContent = data.asr_text;
+    div.insertBefore(asr, label.nextSibling);
+  }
+  showResult(div, data);
+}
+
+sendBtn.addEventListener("click", async () => {
+  const text = textEl.value.trim();
+  if (!text) return;
+  textEl.value = "";
+  const div = addTurn();
+  const label = document.createElement("div");
+  label.className = "label";
+  label.textContent = "输入文字";
+  div.appendChild(label);
+  const user = document.createElement("div");
+  user.className = "user";
+  user.textContent = text;
+  div.appendChild(user);
+  sendBtn.disabled = true;
+  try {
+    await postChat({
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})
+    }, div);
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+
+textEl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") sendBtn.click();
+});
+
+fileEl.addEventListener("change", async () => {
+  const file = fileEl.files[0];
+  if (!file) return;
+  fileEl.value = "";
+  const div = addTurn();
+  const label = document.createElement("div");
+  label.className = "label";
+  label.textContent = "音频文件";
+  div.appendChild(label);
+  const user = document.createElement("div");
+  user.className = "user";
+  user.textContent = file.name;
+  div.appendChild(user);
+  sendBtn.disabled = true;
+  try {
+    const form = new FormData();
+    form.append("audio", file, file.name);
+    await postChat({method: "POST", body: form}, div);
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+
+resetBtn.addEventListener("click", async () => {
+  await fetch("/api/reset", {method: "POST"});
+  logEl.innerHTML = "";
+});
+
+// ---- 浏览器录音：采集 PCM，重采样到 16 kHz，编码为 WAV ----
+let recorder = null;
+
+function encodeWav(samples, sampleRate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); writeStr(8, "WAVE");
+  writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, "data"); view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([view], {type: "audio/wav"});
+}
+
+function resample16k(samples, fromRate) {
+  if (fromRate === 16000) return samples;
+  const ratio = fromRate / 16000;
+  const outLen = Math.floor(samples.length / ratio);
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(samples.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += samples[j];
+    out[i] = sum / Math.max(1, end - start);
+  }
+  return out;
+}
+
+recBtn.addEventListener("click", async () => {
+  if (recorder) {
+    recBtn.disabled = true;
+    const blob = await recorder.stop();
+    recorder = null;
+    recBtn.textContent = "开始录音";
+    recBtn.classList.remove("recording");
+    recBtn.disabled = false;
+    const div = addTurn();
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = "浏览器录音";
+    div.appendChild(label);
+    sendBtn.disabled = true;
+    try {
+      const form = new FormData();
+      form.append("audio", blob, "record.wav");
+      await postChat({method: "POST", body: form}, div);
+    } finally {
+      sendBtn.disabled = false;
+    }
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const div = addTurn();
+    showError(div, "浏览器不支持录音（需要 https 或 localhost 访问）");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    source.connect(node);
+    node.connect(ctx.destination);
+    recBtn.textContent = "停止录音";
+    recBtn.classList.add("recording");
+    recorder = {
+      stop: async () => {
+        node.disconnect(); source.disconnect();
+        stream.getTracks().forEach(t => t.stop());
+        const rate = ctx.sampleRate;
+        await ctx.close();
+        let total = 0;
+        chunks.forEach(c => total += c.length);
+        const merged = new Float32Array(total);
+        let offset = 0;
+        chunks.forEach(c => { merged.set(c, offset); offset += c.length; });
+        return encodeWav(resample16k(merged, rate), 16000);
+      }
+    };
+  } catch (e) {
+    const div = addTurn();
+    showError(div, "无法打开麦克风：" + e.message);
+  }
+});
+</script>
+</body>
+</html>
