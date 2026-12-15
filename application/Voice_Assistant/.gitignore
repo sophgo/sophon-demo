@@ -1,0 +1,10 @@
+# 模型、配置与测试音频由 scripts/download.sh 下载，不进 git
+models/
+datasets/
+
+# Python
+__pycache__/
+*.pyc
+
+# 运行生成的语音
+*.wav
