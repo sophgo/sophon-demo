@@ -4,23 +4,23 @@
 pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
 scripts_dir=$(dirname $(readlink -f "$0"))
 
-# bmodel 在 dfss 上；分词器配置和测试音频来自 LLM-TPU 上游仓库
+# bmodel、分词器配置和测试音频都在 dfss 上
 dfss_url=open@sophgo.com:/ext_model_information/LLM/LLM-TPU
+assets_url=open@sophgo.com:sophon-demo/Qwen3_ASR
 bmodel_06b=qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261029_124835.bmodel
 bmodel_17b=qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static_20261030_095454.bmodel
-github_base=https://raw.githubusercontent.com/sophgo/LLM-TPU/main/models/Qwen3_ASR
-config_files="config.json generation_config.json tokenizer_config.json vocab.json merges.txt chat_template.json preprocessor_config.json"
-audio_files="asr_zh.wav asr_en.wav"
+
+def_zip_extract='import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
 
 pushd $scripts_dir
 
 function download_config {
     if [ ! -d "../python/config" ]; then
-        mkdir -p ../python/config
-        pushd ../python/config
-        for f in $config_files; do
-            wget -q "$github_base/config/$f" -O $f || { echo "下载 $f 失败"; popd; exit 1; }
-        done
+        pushd ../python
+        python3 -m dfss --url=$assets_url/config.zip
+        # 部分 SoC 没有 unzip，用 Python 解压
+        python3 -c "$def_zip_extract" config.zip .
+        rm config.zip
         popd
         echo "config download!"
     else
@@ -30,11 +30,10 @@ function download_config {
 
 function download_datasets {
     if [ ! -d "../datasets" ]; then
-        mkdir ../datasets
-        pushd ../datasets
-        for f in $audio_files; do
-            wget -q "$github_base/python_demo/$f" -O $f || { echo "下载 $f 失败"; popd; exit 1; }
-        done
+        pushd ..
+        python3 -m dfss --url=$assets_url/datasets.zip
+        python3 -c "$def_zip_extract" datasets.zip .
+        rm datasets.zip
         popd
         echo "Datasets download!"
     else
