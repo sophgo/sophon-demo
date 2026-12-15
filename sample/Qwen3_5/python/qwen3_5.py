@@ -28,6 +28,22 @@ def type_convert(sail_dtype):
     raise TypeError("only support float32/float16/int32/bfloat16 right now")
 
 
+def mask_type_convert(sail_dtype):
+    """Attention mask arrays are always written as uint16: MASK_VALUE (0xF0E2 / 0xC61C)
+    is a 16-bit bit pattern, and writing it into a float16 array would store a large
+    positive number instead of the intended negative value."""
+    if sail_dtype == sail.Dtype.BM_FLOAT32:
+        return np.float32
+    return np.uint16
+
+
+def mask_view(attention_mask, sail_dtype):
+    """Reinterpret a uint16 attention mask as the dtype the graph expects."""
+    if sail_dtype == sail.Dtype.BM_FLOAT16:
+        return attention_mask.view(np.float16)
+    return attention_mask
+
+
 class Qwen3_5():
 
     def __init__(self, args):
@@ -732,7 +748,8 @@ class Qwen3_5():
                 for i in range(self.token_len):
                     for j in range(i + 1):
                         attention_mask[i * self.token_len + j] = 0
-                attention_mask = np.array(attention_mask, dtype=type_convert(self.input_tensors[fa_block_name][2].dtype())).reshape(1, 1, self.token_len, self.token_len)
+                attention_mask = mask_view(np.array(attention_mask, dtype=mask_type_convert(self.input_tensors[fa_block_name][2].dtype())),
+                          self.input_tensors[fa_block_name][2].dtype()).reshape(1, 1, self.token_len, self.token_len)
         else:
             position_ids_pad = [0] * (3 * self.MAX_INPUT_LENGTH)
             ori_length = len(position_ids) // 3
@@ -748,7 +765,8 @@ class Qwen3_5():
                     for j in range(self.token_len):
                         if j <= i:
                             attention_mask[i * self.MAX_INPUT_LENGTH + j] = 0
-                attention_mask = np.array(attention_mask, dtype=type_convert(self.input_tensors[fa_block_name][2].dtype())).reshape(self.input_tensors[fa_block_name][2].shape())
+                attention_mask = mask_view(np.array(attention_mask, dtype=mask_type_convert(self.input_tensors[fa_block_name][2].dtype())),
+                          self.input_tensors[fa_block_name][2].dtype()).reshape(self.input_tensors[fa_block_name][2].shape())
 
         out_mem = self.output_tensors[self.name_embed][0]
 
@@ -839,8 +857,9 @@ class Qwen3_5():
             for i in range(L):
                 for j in range(i + 1):
                     attention_mask[i * L + j] = 0
-            attention_mask = np.array(attention_mask,
-                dtype=type_convert(self.input_tensors[fa_block_name][2].dtype())).reshape(1, 1, L, L)
+            attention_mask = mask_view(np.array(attention_mask,
+                dtype=mask_type_convert(self.input_tensors[fa_block_name][2].dtype())),
+                self.input_tensors[fa_block_name][2].dtype()).reshape(1, 1, L, L)
 
         out_mem = self.output_tensors[self.name_embed][0]
 
@@ -901,13 +920,14 @@ class Qwen3_5():
             out_mem = ec_out
 
             attention_mask_c = np.zeros(attn_mask_shape,
-                dtype=type_convert(self.net.get_input_dtype(fa_block_name_c, 2)))
+                dtype=mask_type_convert(self.net.get_input_dtype(fa_block_name_c, 2)))
             attention_mask_c[0, 0, 0, t:self.seq_len] = self.MASK_VALUE
 
             position_ids_c = np.array(pos[:, t].tolist(),
                 dtype=type_convert(self.next_pos_ids_input.dtype())).reshape(3, 1)
             self.next_pos_ids_input.update_data(position_ids_c)
-            self.next_attention_mask_input.update_data(attention_mask_c)
+            self.next_attention_mask_input.update_data(
+                mask_view(attention_mask_c, self.net.get_input_dtype(fa_block_name_c, 2)))
 
             token_offset_elements = t * fa_elements
 
@@ -1164,7 +1184,7 @@ class Qwen3_5():
 
         fa_block_name = self.name_blocks_cache[self.FA_INTERVAL - 1]
         attn_mask_shape = self.net.get_input_shape(fa_block_name, 2)
-        attention_mask = np.zeros(attn_mask_shape, dtype=type_convert(self.net.get_input_dtype(fa_block_name, 2)))
+        attention_mask = np.zeros(attn_mask_shape, dtype=mask_type_convert(self.net.get_input_dtype(fa_block_name, 2)))
         # Match C++ chat.cpp:645 — mask and KV slot use (history_length - 1).
         # For non-history path, fall back to step (which equals token count so far).
         if self.support_history:
@@ -1175,7 +1195,8 @@ class Qwen3_5():
 
         position_ids = np.array(position_id, dtype=np.int32).reshape(3, 1)
         self.next_pos_ids_input.update_data(position_ids)
-        self.next_attention_mask_input.update_data(attention_mask)
+        self.next_attention_mask_input.update_data(
+            mask_view(attention_mask, self.net.get_input_dtype(fa_block_name, 2)))
 
         fa_elements = self.past_kv_stride[1]
         token_offset_elements = cur_pos * fa_elements
