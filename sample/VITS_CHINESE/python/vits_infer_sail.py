@@ -40,6 +40,18 @@ class VITS:
     def init(self):
         self.inference_time = 0.0
 
+    def close(self):
+        """按创建的逆序释放两个网络：先 BERT（后创建），再 VITS。
+
+        同一进程里有多个 sail 引擎时，先创建的必须先销毁；否则进程退出时
+        释放显存会报 bm free gmem failed。
+        """
+        if self.tts_front is not None and self.tts_front.prosody is not None:
+            self.tts_front.prosody.net = None
+            self.tts_front.prosody = None
+        self.tts_front = None
+        self.net = None
+
 
     def estimate_silence_threshold(self, audio, sample_rate, duration=0.1):
         """

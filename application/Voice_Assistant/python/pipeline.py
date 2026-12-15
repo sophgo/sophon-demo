@@ -38,6 +38,16 @@ class Pipeline:
         if self.llm is not None:
             self.llm.reset()
 
+    def close(self):
+        """释放三个阶段占用的模型资源。在程序退出前调用，避免退出时显存释放报错。
+
+        多个 sail 引擎需要按创建的逆序释放（后创建的模型先释放），
+        因此这里按 语音合成 → 语言模型 → 语音识别 的顺序。
+        """
+        for engine in (self.tts, self.llm, self.asr):
+            if engine is not None:
+                engine.close()
+
     def run(self, audio_path=None, text=None, wav_path=None):
         """处理一轮：输入音频或文字，返回本轮的各项结果。"""
         if text is None:

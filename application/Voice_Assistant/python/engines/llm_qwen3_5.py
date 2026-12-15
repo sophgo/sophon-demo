@@ -85,3 +85,6 @@ class Qwen35(LLM):
     @staticmethod
     def _user_message(text):
         return {"role": "user", "content": [{"type": "text", "text": text}]}
+
+    def close(self):
+        self.engine = None

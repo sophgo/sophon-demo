@@ -11,6 +11,9 @@ class ASR:
         self.opts = opts
         self.dev_id = dev_id
 
+    def close(self):
+        """释放模型占用的设备资源。程序退出前调用。"""
+
     def transcribe(self, audio_path, language=None):
         """返回识别出的文字。language 为 None 时由模型自动判断语言。"""
         raise NotImplementedError
@@ -32,6 +35,9 @@ class LLM:
     def reset(self):
         """清空对话历史。"""
 
+    def close(self):
+        """释放模型占用的设备资源。程序退出前调用。"""
+
 
 class TTS:
     """语音合成：把文字转成音频。"""
@@ -41,6 +47,9 @@ class TTS:
     def __init__(self, opts, dev_id):
         self.opts = opts
         self.dev_id = dev_id
+
+    def close(self):
+        """释放模型占用的设备资源。程序退出前调用。"""
 
     def synthesize(self, text):
         """返回 (float32 单声道音频数组, 采样率)。"""

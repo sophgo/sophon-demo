@@ -46,3 +46,6 @@ class Qwen3ASR(ASR):
 
     def transcribe(self, audio_path, language=None):
         return self.engine.transcribe(audio_path, language=language, verbose=False)
+
+    def close(self):
+        self.engine = None
