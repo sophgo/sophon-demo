@@ -13,14 +13,21 @@ from wav_io import write_wav
 
 
 class FakeASR:
+    def __init__(self):
+        self.closed = False
+
     def transcribe(self, audio_path, language=None):
         return "识别出的文字"
+
+    def close(self):
+        self.closed = True
 
 
 class FakeLLM:
     def __init__(self):
         self.reset_called = False
         self.inputs = []
+        self.closed = False
 
     def generate(self, text):
         self.inputs.append(text)
@@ -30,10 +37,19 @@ class FakeLLM:
     def reset(self):
         self.reset_called = True
 
+    def close(self):
+        self.closed = True
+
 
 class FakeTTS:
+    def __init__(self):
+        self.closed = False
+
     def synthesize(self, text):
         return np.zeros(16000, dtype=np.float32), 16000
+
+    def close(self):
+        self.closed = True
 
 
 class PipelineTest(unittest.TestCase):
@@ -97,6 +113,21 @@ class PipelineTest(unittest.TestCase):
         pipeline = Pipeline(FakeASR(), llm, None)
         pipeline.reset()
         self.assertTrue(llm.reset_called)
+
+    def test_close_releases_every_engine_in_reverse_order(self):
+        order = []
+
+        def recorder(name, cls):
+            class Recording(cls):
+                def close(self):
+                    order.append(name)
+                    super().close()
+            return Recording()
+
+        pipeline = Pipeline(recorder("asr", FakeASR), recorder("llm", FakeLLM),
+                            recorder("tts", FakeTTS))
+        pipeline.close()
+        self.assertEqual(order, ["tts", "llm", "asr"])
 
 
 class TextUtilsTest(unittest.TestCase):

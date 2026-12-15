@@ -43,3 +43,8 @@ class VITSChinese(TTS):
     def _max_piece_length(self):
         # 与 sample/VITS_CHINESE 的 python 例程一致
         return int(self.engine.max_length / 2 - 5)
+
+    def close(self):
+        if self.engine is not None:
+            self.engine.close()
+            self.engine = None
