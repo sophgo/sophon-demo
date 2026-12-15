@@ -51,12 +51,19 @@ def build_prompt(processor, context, language):
 
 
 def load_audio(audio_path, sample_rate=16000):
-    """读取音频并重采样到 sample_rate，返回 float32 一维数组，截断到整秒。"""
+    """读取音频并重采样到 sample_rate，返回 float32 一维数组。
+
+    音频长度补齐到整秒（不足一秒的部分补静音）：模型按整秒的音频块处理，
+    截断会丢掉结尾的字，补齐不会。
+    """
     import librosa
     y, _ = librosa.load(audio_path, sr=sample_rate)
-    y = y[:(len(y) // sample_rate) * sample_rate].astype(np.float32)
+    y = y.astype(np.float32)
     if len(y) == 0:
-        raise ValueError(f"音频没有可识别的内容（不足 1 秒或为空）：{audio_path}")
+        raise ValueError(f"音频为空：{audio_path}")
+    remainder = len(y) % sample_rate
+    if remainder:
+        y = np.pad(y, (0, sample_rate - remainder))
     return y
 
 
