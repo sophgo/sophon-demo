@@ -1,0 +1,11 @@
+# 模型、分词器配置与测试音频由 scripts/download.sh 下载，不进 git
+models/
+python/config/
+datasets/
+
+# Python
+__pycache__/
+*.pyc
+
+# 运行生成的音频
+*.wav
