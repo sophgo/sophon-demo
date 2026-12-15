@@ -12,8 +12,9 @@
   - [4. 运行](#4-运行)
   - [5. 更换或新增插件](#5-更换或新增插件)
   - [6. 实时模式](#6-实时模式)
-  - [7. 测试结果](#7-测试结果)
-  - [8. FAQ](#8-faq)
+  - [7. 网页界面](#7-网页界面)
+  - [8. 测试结果](#8-测试结果)
+  - [9. FAQ](#9-faq)
 
 ## 简介
 
@@ -30,6 +31,7 @@ Voice_Assistant 是一个语音助手框架，把语音识别（ASR）、大语�
 * 每个阶段可以单独运行，便于调试
 * 支持多轮对话
 * 支持实时模式：语音活动检测，回答按句合成播放
+* 提供网页界面：上传音频、浏览器录音或输入文字，页面内播放回答
 
 ## 1. 工程目录
 
@@ -42,6 +44,7 @@ Voice_Assistant
 ├── python
 │   ├── voice_assistant.py       # 离线命令行入口
 │   ├── realtime_assistant.py    # 实时模式命令行入口
+│   ├── webui.py + webui.html    # 网页界面
 │   ├── vad.py                   # 语音活动检测
 │   ├── audio_io.py              # 音频输入输出（文件 / 麦克风 / 喇叭）
 │   ├── pipeline.py              # 主流程：识别 → 回答 → 合成
@@ -258,7 +261,26 @@ python3 realtime_assistant.py --input wav --input-file ../datasets/asr_zh.wav \
 > 2. 使用的 CV84X6 测试设备上声卡为 dummy codec，无法起流，实时模式在该设备上是用 `--input wav --output wav` 验证的；麦克风与喇叭的采集播放需要声卡可用的设备，`--device-in` / `--device-out` 可通过 `python3 -c "import sounddevice; print(sounddevice.query_devices())"` 查看。
 > 3. 如果环境噪声较大导致误触发，可以调高 `energy_threshold`；说话声音较小识别不全时，可以调低。
 
-## 7. 测试结果
+## 7. 网页界面
+
+```bash
+python3 webui.py --config ../configs/cv84x6.json --port 8000
+```
+
+启动后在浏览器打开 `http://<设备IP>:8000`，可以：
+
+- 输入文字发送
+- 选择音频文件上传识别
+- 点击“开始录音/停止录音”用浏览器麦克风说话
+- 页面显示识别文字、回答和耗时，并自动播放回答语音
+- 点击“新对话”清空多轮对话历史
+
+> **注意：**
+> 1. 浏览器只允许在 `https` 或 `localhost` 页面中使用麦克风录音。直接访问 `http://<设备IP>:8000` 时可以用文字和上传音频，要录音可以先用 SSH 端口转发：`ssh -L 8000:localhost:8000 linaro@<设备IP>`，再访问 `http://localhost:8000`。
+> 2. 每次请求依次占用三个模型，同一时间只处理一个请求；回答语音保存在 `--output-dir`（默认 `../web_outputs`）中，页面通过 `/outputs/<文件名>` 访问。
+> 3. 需要安装 `flask`（已在 `requirements.txt` 中）。
+
+## 8. 测试结果
 
 测试平台：CV84X6（libsophon-0.4.16、sophon-sail 3.11.2）。模型：Qwen3-ASR 0.6B、Qwen3.5-4B（4 core）、VITS_CHINESE。
 
@@ -283,7 +305,7 @@ python3 realtime_assistant.py --input wav --input-file ../datasets/asr_zh.wav \
 > 3. 回答默认使用中文（见配置文件中的 `system_prompt`），因此英文语音的回答也是中文。
 > 4. 第 3 轮是对前文的追问，回答引用了第 2 轮的内容。
 
-## 8. FAQ
+## 9. FAQ
 
 **加载 Qwen3.5 之后没有输出，再次运行报 `bmdev send api failed` 或 `_kernel_modules[core_id]`**
 
