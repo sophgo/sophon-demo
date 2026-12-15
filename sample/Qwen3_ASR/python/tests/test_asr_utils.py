@@ -219,13 +219,17 @@ class TextDecoderTest(unittest.TestCase):
 
 
 class LoadAudioTest(unittest.TestCase):
-    def test_load_audio_resamples_and_truncates(self):
+    def test_load_audio_resamples_and_pads_to_whole_seconds(self):
+        # 1.5 秒的 8 kHz 音频重采样后为 24000 个采样点，补齐到 2 秒（32000 点）
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "tone.wav")
-            sf.write(path, np.zeros(12000), 8000, subtype="PCM_16")
+            data = np.full(12000, 0.25, dtype=np.float32)
+            sf.write(path, data, 8000, subtype="PCM_16")
             audio = load_audio(path)
         self.assertEqual(audio.dtype, np.float32)
-        self.assertEqual(audio.shape, (16000,))
+        self.assertEqual(audio.shape, (32000,))
+        self.assertAlmostEqual(float(audio[100]), 0.25, places=2)
+        self.assertEqual(float(audio[30000]), 0.0)
 
     def test_load_audio_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
