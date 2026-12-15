@@ -84,12 +84,16 @@ def main():
 
     pipeline = Pipeline(**engines)
     inputs = [("audio", path) for path in args.audio] + [("text", text) for text in args.text]
-    for index, (kind, value) in enumerate(inputs, 1):
-        print("\n" + "=" * 60)
-        if kind == "audio":
-            pipeline.run(audio_path=value, wav_path=output_path(args.output, index, len(inputs)))
-        else:
-            pipeline.run(text=value, wav_path=output_path(args.output, index, len(inputs)))
+    try:
+        for index, (kind, value) in enumerate(inputs, 1):
+            print("\n" + "=" * 60)
+            if kind == "audio":
+                pipeline.run(audio_path=value, wav_path=output_path(args.output, index, len(inputs)))
+            else:
+                pipeline.run(text=value, wav_path=output_path(args.output, index, len(inputs)))
+    finally:
+        # 退出前按顺序释放模型，否则解释器退出时释放显存会报 bm free gmem failed
+        pipeline.close()
 
 
 if __name__ == "__main__":

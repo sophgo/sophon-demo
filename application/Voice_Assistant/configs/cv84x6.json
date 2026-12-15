@@ -7,7 +7,7 @@
   },
   "llm": {
     "name": "qwen3_5",
-    "model": "application/Voice_Assistant/models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel",
+    "model": "application/Voice_Assistant/models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220525.bmodel",
     "config": "application/Voice_Assistant/models/Qwen3_5/config"
   },
   "tts": {
