@@ -99,7 +99,7 @@ chmod -R +x scripts/
 |   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220350.bmodel
 |   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20260914_162017.bmodel  # 支持历史上下文，上下文长度为8k
 |   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel
-|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_203244.bmodel
+|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel  # 20261214更新
 |   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220525.bmodel
 |   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel  # 支持历史上下文
 |   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20260914_220006.bmodel
