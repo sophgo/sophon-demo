@@ -14,5 +14,13 @@
     "name": "vits_chinese",
     "model": "application/Voice_Assistant/models/VITS_CHINESE/vits_chinese_f16.bmodel",
     "bert": "application/Voice_Assistant/models/VITS_CHINESE/bert_f16_1core.bmodel"
+  },
+  "realtime": {
+    "frame_ms": 30,
+    "energy_threshold": 0.005,
+    "silence_ms": 800,
+    "min_speech_ms": 300,
+    "max_speech_ms": 15000,
+    "pre_roll_ms": 300
   }
 }

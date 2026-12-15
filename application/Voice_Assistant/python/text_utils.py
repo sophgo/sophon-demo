@@ -37,3 +37,55 @@ def split_by_punctuation(text, max_length):
         text = text[split_pos + 1:].lstrip()
     pieces.append(text)
     return pieces
+
+
+# 句末标点：遇到立即切句
+_SENTENCE_END = "。！？；.!?;"
+# 句中停顿标点：累积到一定长度才切
+_CLAUSE_END = "，,、：:"
+
+
+class SentenceSplitter:
+    """流式切句：语言模型逐段输出文字时，把已经完整的句子尽快切出来送去合成。
+
+    max_chars：一段文字超过该长度仍没有标点时强制切分。
+    comma_chars：遇到逗号等停顿标点时，已累积的文字达到该长度才切分。
+    """
+
+    def __init__(self, max_chars=60, comma_chars=8):
+        self.max_chars = max_chars
+        self.comma_chars = comma_chars
+        self._buffer = ""
+
+    def push(self, delta):
+        """送入一段新文字，返回本次可以送去合成的完整句子列表。"""
+        self._buffer += delta
+        sentences = []
+        while True:
+            cut = self._find_cut()
+            if cut is None:
+                break
+            sentence = self._buffer[:cut].strip()
+            self._buffer = self._buffer[cut:].lstrip()
+            if sentence:
+                sentences.append(sentence)
+        if len(self._buffer) >= self.max_chars:
+            sentence = self._buffer[:self.max_chars].strip()
+            self._buffer = self._buffer[self.max_chars:]
+            if sentence:
+                sentences.append(sentence)
+        return sentences
+
+    def flush(self):
+        """回答结束时取出剩下的文字。"""
+        sentence = self._buffer.strip()
+        self._buffer = ""
+        return [sentence] if sentence else []
+
+    def _find_cut(self):
+        for index, char in enumerate(self._buffer):
+            if char in _SENTENCE_END or char == "\n":
+                return index + 1
+            if char in _CLAUSE_END and index + 1 >= self.comma_chars:
+                return index + 1
+        return None
