@@ -281,7 +281,7 @@ python3 qwen3_5.py -m ../models/BM1684X/qwen3.5-2b-int4-autoround_w4bf16_seq2048
 |    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_201122.bmodel  |         1.354           |        33.33           |
 |    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261104_201944.bmodel  |         1.225           |        34.91           |
 |    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220350.bmodel  |         1.313           |        35.17           |
-|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_203244.bmodel  |         2.017           |        20.20           |
+|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel  |         2.252           |        20.54           |
 |    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261215_145745.bmodel  |         1.520           |        23.62           |
 |    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261105_105915.bmodel  |         4.292           |        11.47           |
 |    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_152921.bmodel  |         2.366           |        14.28           |
