@@ -104,10 +104,10 @@ Qwen3-VL模型编译需要依赖[transformers官方仓库](https://github.com/hu
 
 - 模型编译前需要安装最新版本TPU-MLIR，具体可参考[TPU-MLIR环境搭建](../../docs/Environment_Install_Guide.md#1-tpu-mlir环境搭建)创建并进入docker环境。
 
-- 进入docker环境后需要安装TPU-MLIR。本例程提供一个whl包（v1.30.beta.0-97-g76f1a2948-20261211，基于TPU-MLIR master，含CV84X6多核bmodel编译支持及CV84X6多核dynamic算子分发修复），供下载安装：
+- 进入docker环境后需要安装TPU-MLIR。本例程提供一个whl包（v1.30.beta.0-98-g78fcbf76a-20261216，基于TPU-MLIR master，含CV84X6多核bmodel编译支持及CV84X6多核dynamic算子分发修复），供下载安装：
 ```bash
-python3 -m dfss --url=open@sophgo.com:/sophon-demo/common/tpu-mlir/cv84x6/tpu_mlir-1.30b0.post20261211-py3-none-any.whl
-pip3 install tpu_mlir-1.30b0.post20261211-py3-none-any.whl
+python3 -m dfss --url=open@sophgo.com:/sophon-demo/common/tpu-mlir/cv84x6/tpu_mlir-1.30b0.post20261216-py3-none-any.whl
+pip3 install tpu_mlir-1.30b0.post20261216-py3-none-any.whl
 ```
 > **注意：** TPU-MLIR master在2026-11-16之后、带CV84X6多核dynamic算子分发修复之前的版本，编译出的CV84X6多核模型在prefill阶段会卡死，请使用上面的whl编译。
 
