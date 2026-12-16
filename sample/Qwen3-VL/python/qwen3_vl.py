@@ -129,14 +129,18 @@ class Qwen3_VL():
         self.first_hidden_states_output = self.init_sail_tensor(self.name_blocks[0], 0, is_input=False)
 
         # forward_next: hidden_state, position_id_tensor and attention_mask tensors (inputs & outputs)
-        self.next_hidden_states_input = self.init_sail_tensor(self.name_blocks_cache[0], 0)
+        # Use a per-layer output tensor and pass the previous layer's output
+        # directly as the next layer's input. Do NOT copy hidden states with
+        # sync_d2d before net.process(): sail's sync_d2d only enqueues a GDMA
+        # copy, so the next graph launch can race the in-flight copy and read
+        # stale hidden states. On multi-core dynamic bmodels (e.g. CV84X6)
+        # this makes decode output nondeterministic garbage.
         self.next_pos_ids_input = self.init_sail_tensor(self.name_blocks_cache[0], 1)
         self.next_attention_mask_input = self.init_sail_tensor(self.name_blocks_cache[0], 2)
-        self.next_hidden_states_output = self.init_sail_tensor(self.name_blocks_cache[0], 0, is_input=False)
-
-        # forward_next/forward_first: present_key / present_value (for update kv_cache)
-        self.present_key_output = self.init_sail_tensor(self.name_blocks_cache[0], 1, is_input=False)
-        self.present_value_output = self.init_sail_tensor(self.name_blocks_cache[0], 2, is_input=False)
+        self.next_hidden_states_outputs = [
+            self.init_sail_tensor(self.name_blocks_cache[0], 0, is_input=False)
+            for _ in range(self.num_layers)
+        ]
 
         # forward_first: key_tensor and value_tensor
         self.past_key_input = []
@@ -697,55 +701,40 @@ class Qwen3_VL():
         for batch_idx in range(self.next_attention_mask_input.shape()[0]):
             causal_mask[batch_idx, 0, :, self.step:-1] = float("-10000")
         position_ids = np.array([position_id], dtype=np.int32).reshape(3, 1)
-        self.next_hidden_states_input.sync_d2d( \
-            self.output_tensors[self.name_embed_cache][0],
-            0, \
-            0, \
-            self.output_tensors[self.name_embed_cache][0].shape()[-1], \
-        )
         self.next_pos_ids_input.update_data(position_ids)
         if type_convert(self.next_attention_mask_input.dtype()) == np.uint16:
             causal_mask = torch.from_numpy(causal_mask).type(torch.bfloat16).view(torch.uint16).numpy()
         self.next_attention_mask_input.update_data(causal_mask)
-        block_output_tensors = { \
-            0: self.next_hidden_states_output, \
-            1: self.present_key_output, \
-            2: self.present_value_output, \
-        }
+        out_mem = self.output_tensors[self.name_embed_cache][0]
+        kv_view_shape = [1, 1] + list(self.past_key_input[0].shape()[2:])
+        kv_offset = self.step * self.past_kv_stride[1]
         for i in range(self.num_layers):
+            layer_out_hidden = self.next_hidden_states_outputs[i]
+            # Write the new token's KV directly into its slot in the past cache
+            # via device-memory views instead of syncing from scratch output
+            # tensors (mirrors Qwen3_5 decode, avoids sync_d2d/graph races).
+            new_k_view = sail.Tensor(self.past_key_input[i], kv_view_shape, kv_offset)
+            new_v_view = sail.Tensor(self.past_value_input[i], kv_view_shape, kv_offset)
             block_input_tensors = { \
-                0: self.next_hidden_states_input, \
+                0: out_mem, \
                 1: self.next_pos_ids_input, \
                 2: self.next_attention_mask_input, \
                 3: self.past_key_input[i], \
                 4: self.past_value_input[i], \
             }
+            block_output_tensors = { \
+                0: layer_out_hidden, \
+                1: new_k_view, \
+                2: new_v_view, \
+            }
             self.net.process(self.name_blocks_cache[i], block_input_tensors, block_output_tensors)
-            self.next_hidden_states_input.sync_d2d( \
-                self.next_hidden_states_output, \
-                0, \
-                0, \
-                len(self.next_hidden_states_output), \
-            )
-            for batch_idx in range(self.past_key_input[i].shape()[0]):
-                self.past_key_input[i].sync_d2d(self.present_key_output, \
-                            batch_idx * self.past_kv_stride[0],
-                            batch_idx * self.past_kv_stride[0] + self.step * self.past_kv_stride[1],
-                            self.past_kv_stride[1])
-                self.past_value_input[i].sync_d2d(self.present_value_output, \
-                            batch_idx * self.past_kv_stride[0],
-                            batch_idx * self.past_kv_stride[0] + self.step * self.past_kv_stride[1],
-                            self.past_kv_stride[1])
+            out_mem = layer_out_hidden
 
         # linear process
         self.step += 1
         self.token_pos_length += 1
-        self.input_tensors[self.name_lm][0].sync_d2d(self.next_hidden_states_output, \
-                    0, \
-                    0, \
-                    len(self.next_hidden_states_output), \
-        )
-        self.net.process(self.name_lm, self.input_tensors[self.name_lm], self.output_tensors[self.name_lm])
+        lm_input = sail.Tensor(out_mem, [1, self.hidden_size], 0)
+        self.net.process(self.name_lm, {0: lm_input}, self.output_tensors[self.name_lm])
 
         # sample
         self.last_id = self.sample_token()
