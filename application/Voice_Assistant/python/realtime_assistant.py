@@ -43,7 +43,8 @@ class RealtimeRunner:
     """处理检测到的语音：识别 → 生成回答 → 按句合成并输出。"""
 
     def __init__(self, asr, llm, tts, output, detector,
-                 on_event=_print_event, sample_rate=SAMPLE_RATE):
+                 on_event=_print_event, sample_rate=SAMPLE_RATE,
+                 split_max_chars=60, split_comma_chars=8):
         self.asr = asr
         self.llm = llm
         self.tts = tts
@@ -51,6 +52,8 @@ class RealtimeRunner:
         self.detector = detector
         self.on_event = on_event
         self.sample_rate = sample_rate
+        self.split_max_chars = split_max_chars
+        self.split_comma_chars = split_comma_chars
         self._utterances = queue.Queue()
 
     def close(self):
@@ -83,13 +86,32 @@ class RealtimeRunner:
         return text
 
     def _answer(self, text):
-        splitter = SentenceSplitter()
-        sentences = []
-        for delta in self.llm.generate(text):
-            if delta:
-                sentences.extend(splitter.push(delta))
-        sentences.extend(splitter.flush())
-        for sentence in sentences:
+        """生成回答并合成播放：解码与语音合成重叠进行。
+
+        语言模型每切出一句就放进队列，由独立的合成线程立即合成并输出，
+        不用等整段回答生成完，这样合成耗时可以与后续解码重叠。
+        """
+        splitter = SentenceSplitter(max_chars=self.split_max_chars,
+                                    comma_chars=self.split_comma_chars)
+        sentences = queue.Queue()
+        speaker = threading.Thread(target=self._speak_worker, args=(sentences,), daemon=True)
+        speaker.start()
+        try:
+            for delta in self.llm.generate(text):
+                if delta:
+                    for sentence in splitter.push(delta):
+                        sentences.put(sentence)
+            for sentence in splitter.flush():
+                sentences.put(sentence)
+        finally:
+            sentences.put(None)
+            speaker.join()
+
+    def _speak_worker(self, sentences):
+        while True:
+            sentence = sentences.get()
+            if sentence is None:
+                break
             self._speak(sentence)
 
     def _speak(self, sentence):
@@ -176,7 +198,9 @@ def main():
     llm = create("llm", config["llm"]["name"], llm_opts, args.devid)
     tts = create("tts", config["tts"]["name"], stage_options(config, "tts"), args.devid)
 
-    runner = RealtimeRunner(asr, llm, tts, output, detector)
+    runner = RealtimeRunner(asr, llm, tts, output, detector,
+                            split_max_chars=realtime.get("split_max_chars", 60),
+                            split_comma_chars=realtime.get("split_comma_chars", 8))
     print("开始监听，按 Ctrl-C 退出 ..." if args.input == "mic" else "开始处理输入音频 ...",
           flush=True)
     try:

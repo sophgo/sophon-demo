@@ -150,6 +150,46 @@ class RealtimeRunnerTest(unittest.TestCase):
         self.assertEqual(tts.texts, ["没有标点的回答"])
         self.assertEqual(len(output.writes), 1)
 
+    def test_tts_overlaps_with_llm_generation(self):
+        """第一句合成期间语言模型仍在解码下一段，合成与解码并行进行。"""
+        import threading
+        import time
+
+        first_sentence_started = threading.Event()
+        release_llm = threading.Event()
+
+        class BlockingLLM(FakeLLM):
+            def generate(self, text):
+                yield "第一句。"
+                # 等 TTS 真正开始合成第一句后再产出下一段，模拟解码与合成重叠
+                if not first_sentence_started.wait(2.0):
+                    raise RuntimeError("TTS 未在解码第二句前开始合成")
+                yield "第二句。"
+                release_llm.set()
+
+        class SlowTTS(FakeTTS):
+            def synthesize(self, text):
+                if text == "第一句。":
+                    first_sentence_started.set()
+                    release_llm.wait(2.0)
+                return super().synthesize(text)
+
+        runner, _, _, _, tts, output = make_runner(llm=BlockingLLM(), tts=SlowTTS())
+        start = time.time()
+        runner.run(frames([1.0]))
+        self.assertLess(time.time() - start, 5.0)
+        self.assertEqual(tts.texts, ["第一句。", "第二句。"])
+        self.assertEqual(len(output.writes), 2)
+
+    def test_tts_failure_does_not_break_remaining_sentences(self):
+        tts = FakeTTS(fail_text="第一句。")
+        runner, events, _, _, _, output = make_runner(
+            llm=FakeLLM(deltas=("第一句。", "第二句。")), tts=tts)
+        runner.run(frames([1.0]))
+        self.assertEqual(tts.texts, ["第一句。", "第二句。"])
+        self.assertEqual(len(output.writes), 1)
+        self.assertTrue(any(kind == "error" for kind, _ in events))
+
     def test_close_releases_in_reverse_order(self):
         order = []
 

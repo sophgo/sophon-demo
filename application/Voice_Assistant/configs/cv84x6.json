@@ -21,6 +21,8 @@
     "silence_ms": 800,
     "min_speech_ms": 300,
     "max_speech_ms": 15000,
-    "pre_roll_ms": 300
+    "pre_roll_ms": 300,
+    "split_max_chars": 60,
+    "split_comma_chars": 8
   }
 }
