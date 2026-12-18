@@ -70,7 +70,7 @@ sudo reboot
 > 1. 下载BModel之前，应该保证存储空间大于10G (bmodel文件大小，35B模型较大)
 > 2. Qwen3.6-35B-A3B 128k模型（约20GB）加载时占用NPU内存约25GB（sophon-sail例程实测峰值24.7GB），请确认设备的NPU内存足够
 
-> 3. 0.8B的1core/2core模型（20261212版本）内置了支持多进程并行的固件，多个进程可以同时运行；进程不绑定TPU核运行时需要配套的新版bmtpu驱动，旧版驱动下请将各进程绑定到不同的TPU核。
+> 3. CV84X6的20261217版本模型由新版TPU-MLIR whl编译，内置的固件包含多进程并行支持（按任务分配固件消息ID窗口和L2 SRAM分区，已在0.8B模型上实测多进程同时运行），多个进程可以同时运行；进程不绑定TPU核运行时需要配套的新版bmtpu驱动，旧版驱动下请将各进程绑定到不同的TPU核。
 ```bash
 # 安装unzip，若已安装请跳过，非ubuntu系统视情况使用yum或其他方式安装
 sudo apt install unzip
@@ -88,28 +88,28 @@ chmod -R +x scripts/
 |   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_144422.bmodel
 |   |   └── qwen3.5-9b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_150658.bmodel  
 |   ├── CV84X6
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261212_185804.bmodel  # 20261212更新，支持多进程并行
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261212_190151.bmodel  # 20261212更新，支持多进程并行
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261103_164012.bmodel
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261029_204926.bmodel
-|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261029_205126.bmodel  # 支持历史上下文，上下文长度为8k
-|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel
-|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_201122.bmodel
-|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261104_201944.bmodel
-|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220350.bmodel
-|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20260914_162017.bmodel  # 支持历史上下文，上下文长度为8k
-|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel
-|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel  # 20261214更新
-|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261215_145745.bmodel  # 20261215更新
-|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel  # 支持历史上下文
-|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20260914_220006.bmodel
-|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261105_105915.bmodel
-|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_152921.bmodel
-|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_154012.bmodel  # 支持历史上下文
-|   |   ├── qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260917_182047.bmodel
-|   |   ├── qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260918_122058.bmodel  # 支持历史上下文，MoE(256专家/8活跃)
-|   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260924_162342.bmodel  # Qwen3.6-35B-A3B，int4-mixed AutoRound
-|   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel  # 支持历史上下文
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_105051.bmodel  # 20261217更新，支持多进程并行
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_105227.bmodel  # 20261217更新，支持多进程并行
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_105502.bmodel
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_105618.bmodel
+|   |   ├── qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_110033.bmodel  # 支持历史上下文，上下文长度为8k
+|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_110221.bmodel
+|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_110514.bmodel
+|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_110900.bmodel
+|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_111210.bmodel
+|   |   ├── qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_111439.bmodel  # 支持历史上下文，上下文长度为8k
+|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_102849.bmodel
+|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_103355.bmodel  # 20261217更新
+|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_103745.bmodel  # 20261217更新
+|   |   ├── qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_104451.bmodel  # 支持历史上下文
+|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_111940.bmodel
+|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_112912.bmodel
+|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_114439.bmodel
+|   |   ├── qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_120005.bmodel  # 支持历史上下文
+|   |   ├── qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_121701.bmodel
+|   |   ├── qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_125337.bmodel  # 支持历史上下文，MoE(256专家/8活跃)
+|   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_134152.bmodel  # Qwen3.6-35B-A3B，int4-mixed AutoRound
+|   |   ├── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_164000.bmodel  # 支持历史上下文
 |   |   └── qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq131072_cv84x6_4core_history_dynamic_20261211_144754.bmodel  # 支持历史上下文，上下文长度为128k，通过`./scripts/download_bmodel.sh cv84x6_35b_3.6_128k`下载
 |   └── BM1688
 |       ├── qwen3.5-2b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260415_212627.bmodel
@@ -270,25 +270,28 @@ python3 qwen3_5.py -m ../models/BM1684X/qwen3.5-2b-int4-autoround_w4bf16_seq2048
 |    SE7-32    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_bm1684x_1dev_dynamic_20260416_150658.bmodel  |          1.189       |           8.20         |
 |    SE9-16    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260415_212627.bmodel  |        1.799           |        11.860           |
 |    SE9-16    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_bm1688_2core_dynamic_20260416_145112.bmodel  |        2.882          |        6.299           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261212_185804.bmodel  |         1.218           |        39.86           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261212_190151.bmodel  |         0.774           |        55.13           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261103_164012.bmodel  |         0.681           |        55.20           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261029_204926.bmodel  |         0.676           |        56.11           |
-|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261029_205126.bmodel  |         0.510           |        50.87           |
-|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel  |         2.359           |        19.38           |
-|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel  |         3.916           |        11.02           |
-|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20260914_220006.bmodel  |         5.130           |        6.66           |
-|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_201122.bmodel  |         1.354           |        33.33           |
-|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261104_201944.bmodel  |         1.225           |        34.91           |
-|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220350.bmodel  |         1.313           |        35.17           |
-|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel  |         2.252           |        20.54           |
-|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261215_145745.bmodel  |         1.520           |        23.62           |
-|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261105_105915.bmodel  |         4.292           |        11.47           |
-|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_152921.bmodel  |         2.366           |        14.28           |
-|    SE13-64    | qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260917_182047.bmodel  |         3.007           |        23.58           |
-|    SE13-64    | qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260918_122058.bmodel  |         2.571           |        23.42           |
-|    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260924_162342.bmodel  |        3.917           |        17.92           |
-|    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel  |        3.406           |        17.90           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_105051.bmodel  |         1.541           |        40.00           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_105227.bmodel  |         1.015           |        55.73           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_105502.bmodel  |         0.910           |        59.41           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_105618.bmodel  |         0.747           |        58.85           |
+|    SE13-64    | qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_110033.bmodel  |         0.586           |        55.90           |
+|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_110221.bmodel  |         2.203           |        22.92           |
+|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_102849.bmodel  |         3.909           |        13.08           |
+|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_111940.bmodel  |         5.050           |        7.81           |
+|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_110514.bmodel  |         1.451           |        34.68           |
+|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_110900.bmodel  |         1.271           |        39.50           |
+|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_111210.bmodel  |         1.081           |        38.94           |
+|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_103355.bmodel  |         2.540           |        20.68           |
+|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_103745.bmodel  |         1.775           |        23.86           |
+|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_112912.bmodel  |         3.104           |        12.81           |
+|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_114439.bmodel  |         2.120           |        15.08           |
+|    SE13-64    | qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_111439.bmodel  |         0.854           |        37.75           |
+|    SE13-64    | qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_104451.bmodel  |         1.341           |        23.72           |
+|    SE13-64    | qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_120005.bmodel  |         1.473           |        15.06           |
+|    SE13-64    | qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_121701.bmodel  |         2.715           |        23.87           |
+|    SE13-64    | qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_125337.bmodel  |         2.354           |        23.73           |
+|    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_134152.bmodel  |         2.639           |        24.79           |
+|    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_164000.bmodel  |         2.296           |        24.67           |
 |    SE13-64    | qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq131072_cv84x6_4core_history_dynamic_20261211_144754.bmodel  |        2.261           |        14.46           |
 
 > **测试说明**：  
@@ -297,6 +300,7 @@ python3 qwen3_5.py -m ../models/BM1684X/qwen3.5-2b-int4-autoround_w4bf16_seq2048
 > 3. 图片或者视频尺寸越大，一般精度越高，直到达到一定尺寸，较大输入需要上下文较长的模型；
 > 4. SE13-64的TPU有4个核，文件名含`1dev`/`1core`的bmodel为单核编译，含`2core`/`3core`/`4core`的为对应核数编译；相同模型下多核bmodel的首token延迟和吞吐均明显优于单核bmodel（0.8B/2B提供1~4核，4B/9B提供1/2/4核）；
 > 5. CV84X6（SE13-64）测试时TPU时钟频率为1GHz。
+> 6. SE13-64的20261217版本模型为python例程单进程串行运行20轮的均值（输入test.jpg，问题"请描述图片中的内容"；history模型每轮前清空历史，计全新预填充），20轮全部通过无报错。
 
 ## 7. 固定文本前缀缓存测试
 

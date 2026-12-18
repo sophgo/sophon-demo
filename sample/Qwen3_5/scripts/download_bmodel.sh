@@ -63,11 +63,11 @@ function download_cv84x6_08b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261212_185804.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261212_190151.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261103_164012.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261029_204926.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261029_205126.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_105051.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_105227.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_105502.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_105618.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-0.8b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_110033.bmodel
     popd
 }
 
@@ -76,11 +76,11 @@ function download_cv84x6_2b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261104_201122.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261104_201944.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220350.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20260914_162017.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_110221.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_110514.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_3core_dynamic_20261217_110900.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_111210.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-2b-int4-autoround_w4bf16_seq8192_cv84x6_4core_history_dynamic_20261217_111439.bmodel
     popd
 }
 
@@ -89,10 +89,10 @@ function download_cv84x6_4b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1dev_dynamic.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261214_165525.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261215_145745.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_102849.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_103355.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_103745.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_104451.bmodel
     popd
 }
 
@@ -101,10 +101,10 @@ function download_cv84x6_9b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20260914_220006.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261105_105915.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_152921.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_154012.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_1core_dynamic_20261217_111940.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_2core_dynamic_20261217_112912.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_114439.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-9b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_120005.bmodel
     popd
 }
 
@@ -113,8 +113,8 @@ function download_cv84x6_35b {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260917_182047.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-35b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260918_122058.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_121701.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-35b-a3b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_125337.bmodel
     popd
 }
 
@@ -123,8 +123,8 @@ function download_cv84x6_35b_3.6 {
         mkdir -p ../models/CV84X6
     fi
     pushd ../models/CV84X6
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260924_162342.bmodel
-        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260924_165230.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20261217_134152.bmodel
+        python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.6-35b-a3b-int4-mixed-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20261217_164000.bmodel
     popd
 }
 
