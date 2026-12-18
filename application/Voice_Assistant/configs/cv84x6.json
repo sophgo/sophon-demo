@@ -1,5 +1,5 @@
 {
-  "system_prompt": "你是一个语音助手。请用简短、口语化的中文直接回答，不要使用列表、表情符号或其他特殊符号。",
+  "system_prompt": "你是一个语音助手。请用一两句简短、口语化的中文直接回答，不要使用列表、表情符号或其他特殊符号。",
   "asr": {
     "name": "qwen3_asr",
     "model": "sample/Qwen3_ASR/models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261029_124835.bmodel",
@@ -7,8 +7,9 @@
   },
   "llm": {
     "name": "qwen3_5",
-    "model": "application/Voice_Assistant/models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220525.bmodel",
-    "config": "application/Voice_Assistant/models/Qwen3_5/config"
+    "model": "application/Voice_Assistant/models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel",
+    "config": "application/Voice_Assistant/models/Qwen3_5/config",
+    "max_new_tokens": 128
   },
   "tts": {
     "name": "vits_chinese",
@@ -18,11 +19,12 @@
   "realtime": {
     "frame_ms": 30,
     "energy_threshold": 0.005,
-    "silence_ms": 800,
+    "silence_ms": 600,
     "min_speech_ms": 300,
     "max_speech_ms": 15000,
     "pre_roll_ms": 300,
     "split_max_chars": 60,
-    "split_comma_chars": 8
+    "split_comma_chars": 8,
+    "split_first_comma_chars": 2
   }
 }

@@ -6,7 +6,9 @@
 """
 
 import argparse
+import json
 import os
+import queue
 import tempfile
 import threading
 import uuid
@@ -46,24 +48,34 @@ def create_app(pipeline, output_dir, page_path=None):
         with open(page_path, "r", encoding="utf-8") as f:
             return Response(f.read(), mimetype="text/html")
 
-    @app.route("/api/chat", methods=["POST"])
-    def chat():
+    def parse_input():
+        """读取请求里的音频或文字输入，返回 (audio_path, text, tmpdir)。"""
         upload = request.files.get("audio")
         audio_path = None
         text = None
         tmpdir = None
-        try:
-            if upload is not None and upload.filename:
-                tmpdir = tempfile.TemporaryDirectory()
-                ext = os.path.splitext(upload.filename)[1] or ".wav"
-                audio_path = os.path.join(tmpdir.name, "input" + ext)
-                upload.save(audio_path)
-            else:
-                payload = request.get_json(silent=True) or {}
-                text = (payload.get("text") or "").strip()
-            if audio_path is None and not text:
-                return jsonify({"error": "请上传音频或输入文字"}), 400
+        if upload is not None and upload.filename:
+            tmpdir = tempfile.TemporaryDirectory()
+            ext = os.path.splitext(upload.filename)[1] or ".wav"
+            audio_path = os.path.join(tmpdir.name, "input" + ext)
+            upload.save(audio_path)
+        else:
+            payload = request.get_json(silent=True) or {}
+            text = (payload.get("text") or "").strip()
+        if audio_path is None and not text:
+            if tmpdir is not None:
+                tmpdir.cleanup()
+            raise ValueError("请上传音频或输入文字")
+        return audio_path, text, tmpdir
 
+    @app.route("/api/chat", methods=["POST"])
+    def chat():
+        tmpdir = None
+        try:
+            try:
+                audio_path, text, tmpdir = parse_input()
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
             name = f"reply_{uuid.uuid4().hex[:10]}.wav"
             wav_path = os.path.join(output_dir, name)
             with lock:
@@ -83,6 +95,62 @@ def create_app(pipeline, output_dir, page_path=None):
         finally:
             if tmpdir is not None:
                 tmpdir.cleanup()
+
+    @app.route("/api/chat/stream", methods=["POST"])
+    def chat_stream():
+        """与 /api/chat 相同，但用 SSE 逐段返回：识别结果、回答文字增量和最终结果。"""
+        try:
+            audio_path, text, tmpdir = parse_input()
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        name = f"reply_{uuid.uuid4().hex[:10]}.wav"
+        wav_path = os.path.join(output_dir, name)
+        events = queue.Queue()
+
+        def emit(kind, **data):
+            events.put((kind, data))
+
+        def worker():
+            try:
+                with lock:
+                    result = pipeline.run(audio_path=audio_path, text=text, wav_path=wav_path,
+                                          on_event=emit)
+                events.put(("done", result))
+            except Exception as e:  # noqa: BLE001 返回给网页显示
+                app.logger.exception("处理请求失败")
+                events.put(("error", {"error": str(e)}))
+            finally:
+                if tmpdir is not None:
+                    tmpdir.cleanup()
+                events.put(None)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        def generate():
+            while True:
+                item = events.get()
+                if item is None:
+                    break
+                kind, data = item
+                if kind == "done":
+                    payload = {
+                        "type": "done",
+                        "asr_text": data["asr_text"],
+                        "answer": data["answer"],
+                        "audio_url": f"/outputs/{name}",
+                        "asr_sec": data.get("asr_sec"),
+                        "llm_sec": data.get("llm_sec"),
+                        "ftl": data.get("ftl"),
+                        "tts_sec": data.get("tts_sec"),
+                    }
+                elif kind == "error":
+                    payload = {"type": "error", "error": data["error"]}
+                else:
+                    payload = {"type": kind, **data}
+                yield "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+
+        return Response(generate(), mimetype="text/event-stream",
+                        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.route("/api/reset", methods=["POST"])
     def reset():

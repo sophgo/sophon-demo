@@ -50,12 +50,16 @@ class SentenceSplitter:
 
     max_chars：一段文字超过该长度仍没有标点时强制切分。
     comma_chars：遇到逗号等停顿标点时，已累积的文字达到该长度才切分。
+    first_comma_chars：第一句的停顿标点切分阈值；比 comma_chars 小可以更早
+        切出第一句，让首句语音提前开始合成。为 None 时与 comma_chars 相同。
     """
 
-    def __init__(self, max_chars=60, comma_chars=8):
+    def __init__(self, max_chars=60, comma_chars=8, first_comma_chars=None):
         self.max_chars = max_chars
         self.comma_chars = comma_chars
+        self.first_comma_chars = comma_chars if first_comma_chars is None else first_comma_chars
         self._buffer = ""
+        self._emitted = False
 
     def push(self, delta):
         """送入一段新文字，返回本次可以送去合成的完整句子列表。"""
@@ -69,11 +73,13 @@ class SentenceSplitter:
             self._buffer = self._buffer[cut:].lstrip()
             if sentence:
                 sentences.append(sentence)
+                self._emitted = True
         if len(self._buffer) >= self.max_chars:
             sentence = self._buffer[:self.max_chars].strip()
             self._buffer = self._buffer[self.max_chars:]
             if sentence:
                 sentences.append(sentence)
+                self._emitted = True
         return sentences
 
     def flush(self):
@@ -83,9 +89,10 @@ class SentenceSplitter:
         return [sentence] if sentence else []
 
     def _find_cut(self):
+        comma_chars = self.comma_chars if self._emitted else self.first_comma_chars
         for index, char in enumerate(self._buffer):
             if char in _SENTENCE_END or char == "\n":
                 return index + 1
-            if char in _CLAUSE_END and index + 1 >= self.comma_chars:
+            if char in _CLAUSE_END and index + 1 >= comma_chars:
                 return index + 1
         return None

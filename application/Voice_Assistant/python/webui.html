@@ -59,47 +59,88 @@ function showError(div, message) {
   div.appendChild(p);
 }
 
-function showResult(div, data) {
-  const answerLabel = document.createElement("div");
-  answerLabel.className = "label";
-  answerLabel.textContent = "回答";
-  div.appendChild(answerLabel);
-  const answer = document.createElement("div");
-  answer.className = "answer";
-  answer.textContent = data.answer;
-  div.appendChild(answer);
-  if (data.audio_url) {
-    const player = document.createElement("audio");
-    player.controls = true;
-    player.src = data.audio_url;
-    div.appendChild(player);
-    player.play().catch(() => {});
-  }
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  const parts = [];
-  if (data.asr_sec != null) parts.push("识别 " + data.asr_sec.toFixed(2) + " s");
-  if (data.llm_sec != null) parts.push("回答 " + data.llm_sec.toFixed(2) + " s" + (data.ftl != null ? "（首字 " + data.ftl.toFixed(2) + " s）" : ""));
-  if (data.tts_sec != null) parts.push("合成 " + data.tts_sec.toFixed(2) + " s");
-  meta.textContent = parts.join("，");
-  div.appendChild(meta);
+function appendLabel(div, text) {
+  const label = document.createElement("div");
+  label.className = "label";
+  label.textContent = text;
+  div.appendChild(label);
+  return label;
 }
 
 async function postChat(body, div) {
-  const response = await fetch("/api/chat", body);
-  const data = await response.json().catch(() => ({error: "服务器返回格式错误"}));
-  if (!response.ok) { showError(div, data.error || ("HTTP " + response.status)); return; }
-  if (data.asr_text) {
-    const label = document.createElement("div");
-    label.className = "label";
-    label.textContent = "识别文字";
-    div.insertBefore(label, div.firstChild);
-    const asr = document.createElement("div");
-    asr.className = "user";
-    asr.textContent = data.asr_text;
-    div.insertBefore(asr, label.nextSibling);
+  const response = await fetch("/api/chat/stream", body);
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({error: "服务器返回格式错误"}));
+    showError(div, data.error || ("HTTP " + response.status));
+    return;
   }
-  showResult(div, data);
+  // 边收边显示：识别结果、回答文字增量、最终音频与耗时
+  const asrLabel = appendLabel(div, "识别文字");
+  asrLabel.style.display = "none";
+  const asrDiv = document.createElement("div");
+  asrDiv.className = "user";
+  asrDiv.style.display = "none";
+  div.appendChild(asrDiv);
+  const answerLabel = appendLabel(div, "回答");
+  const answerDiv = document.createElement("div");
+  answerDiv.className = "answer";
+  div.appendChild(answerDiv);
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  div.appendChild(meta);
+
+  const handle = (ev) => {
+    if (ev.type === "asr") {
+      asrLabel.style.display = "";
+      asrDiv.style.display = "";
+      asrDiv.textContent = ev.text;
+    } else if (ev.type === "answer_delta") {
+      answerDiv.textContent += ev.text;
+      logEl.scrollTop = logEl.scrollHeight;
+    } else if (ev.type === "done") {
+      if (ev.asr_text && !asrDiv.textContent) {
+        asrLabel.style.display = "";
+        asrDiv.style.display = "";
+        asrDiv.textContent = ev.asr_text;
+      }
+      if (!answerDiv.textContent) answerDiv.textContent = ev.answer;
+      if (ev.audio_url) {
+        const player = document.createElement("audio");
+        player.controls = true;
+        player.src = ev.audio_url;
+        div.appendChild(player);
+        player.play().catch(() => {});
+      }
+      const parts = [];
+      if (ev.asr_sec != null) parts.push("识别 " + ev.asr_sec.toFixed(2) + " s");
+      if (ev.llm_sec != null) parts.push("回答 " + ev.llm_sec.toFixed(2) + " s" + (ev.ftl != null ? "（首字 " + ev.ftl.toFixed(2) + " s）" : ""));
+      if (ev.tts_sec != null) parts.push("合成 " + ev.tts_sec.toFixed(2) + " s");
+      meta.textContent = parts.join("，");
+    } else if (ev.type === "error") {
+      showError(div, ev.error || "处理失败");
+    }
+  };
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, {stream: true});
+    let index;
+    while ((index = buffer.indexOf("\n\n")) >= 0) {
+      const chunk = buffer.slice(0, index);
+      buffer = buffer.slice(index + 2);
+      const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+      try {
+        handle(JSON.parse(line.slice(6)));
+      } catch (e) {
+        showError(div, "服务器返回格式错误");
+      }
+    }
+  }
 }
 
 sendBtn.addEventListener("click", async () => {

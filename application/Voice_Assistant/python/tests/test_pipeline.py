@@ -69,6 +69,14 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(sample_rate, 16000)
         self.assertEqual(len(audio), 16000)
 
+    def test_run_uses_on_event_override(self):
+        events = []
+        pipeline = Pipeline(FakeASR(), FakeLLM(), FakeTTS(),
+                            on_event=lambda k, **d: events.append(("default", k)))
+        pipeline.run(text="你好", on_event=lambda k, **d: events.append(("override", k)))
+        self.assertEqual(events, [("override", "answer_delta"), ("override", "answer_delta"),
+                                  ("override", "answer"), ("override", "tts")])
+
     def test_run_text_only(self):
         events = []
         llm = FakeLLM()

@@ -48,6 +48,10 @@ class Qwen35(LLM):
             engine.clear_history()
             engine.history_max_posid = 0
             self.history = []
+            # 历史清空后相当于新对话，重新带上系统提示词
+            messages = self._build_messages(text)
+            inputs = engine.process(messages, "text")
+            token_len = inputs.input_ids.numel()
 
         engine.forward_embed(inputs.input_ids.numpy())
         engine.max_posid = token_len - 1
@@ -56,7 +60,12 @@ class Qwen35(LLM):
 
         pending = []
         answer = ""
+        max_new_tokens = self.opts.get("max_new_tokens")
+        generated = 0
         while token not in [engine.ID_IM_END, engine.ID_END] and engine.history_length < engine.seq_len:
+            if max_new_tokens is not None and generated >= max_new_tokens:
+                break
+            generated += 1
             pending.append(token)
             word = engine.tokenizer.decode(pending, skip_special_tokens=True)
             if "�" not in word:
@@ -74,8 +83,13 @@ class Qwen35(LLM):
         self.history.append((text, answer))
 
     def _build_messages(self, text):
-        messages = [{"role": "system", "content": self.opts.get("system_prompt", "")}]
-        if not self.engine.support_history:
+        engine = self.engine
+        messages = []
+        # history 版 bmodel 在 KV 里保留了之前轮次（含第一轮的系统提示词），
+        # 只有首轮需要带上系统提示词；非 history 版每轮都要把完整对话拼回 prompt。
+        if not engine.support_history or engine.history_length == 0:
+            messages.append({"role": "system", "content": self.opts.get("system_prompt", "")})
+        if not engine.support_history:
             for question, answer in self.history:
                 messages.append(self._user_message(question))
                 messages.append({"role": "assistant", "content": answer})

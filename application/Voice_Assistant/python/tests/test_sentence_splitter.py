@@ -36,6 +36,18 @@ class SentenceSplitterTest(unittest.TestCase):
         self.assertEqual(splitter.flush(), ["没有标点的半句"])
         self.assertEqual(splitter.flush(), [])
 
+    def test_first_sentence_splits_at_first_comma(self):
+        splitter = SentenceSplitter(comma_chars=8, first_comma_chars=2)
+        self.assertEqual(splitter.push("你好，世界。"), ["你好，", "世界。"])
+        # 第一句之后恢复普通阈值
+        self.assertEqual(splitter.push("今天天气很好，"), [])
+        self.assertEqual(splitter.push("我们出去玩吧。"), ["今天天气很好，我们出去玩吧。"])
+
+    def test_first_comma_chars_defaults_to_comma_chars(self):
+        splitter = SentenceSplitter(comma_chars=8)
+        self.assertEqual(splitter.push("确实，"), [])
+        self.assertEqual(splitter.first_comma_chars, 8)
+
     def test_blank_text_produces_nothing(self):
         splitter = SentenceSplitter()
         self.assertEqual(splitter.push("   "), [])

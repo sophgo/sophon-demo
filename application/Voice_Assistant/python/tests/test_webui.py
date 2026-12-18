@@ -1,6 +1,7 @@
 """网页界面的单元测试（Flask 测试客户端 + 假主流程，不需要设备）。"""
 
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -13,8 +14,14 @@ class FakePipeline:
         self.calls = []
         self.reset_called = False
 
-    def run(self, audio_path=None, text=None, wav_path=None):
+    def run(self, audio_path=None, text=None, wav_path=None, on_event=None):
         self.calls.append({"audio_path": audio_path, "text": text, "wav_path": wav_path})
+        emit = on_event or (lambda kind, **data: None)
+        emit("asr", text=text or "识别文字", seconds=0.1)
+        emit("answer_delta", text="回答")
+        emit("answer_delta", text="内容")
+        emit("answer", text="回答内容", seconds=0.2, ftl=0.05)
+        emit("tts", seconds=0.3, audio_seconds=1.0, wav_path=wav_path)
         with open(wav_path, "wb") as f:
             f.write(b"RIFF-dummy")
         return {"asr_text": text or "识别文字", "answer": "回答内容",
@@ -27,6 +34,15 @@ class FakePipeline:
 class FailingPipeline(FakePipeline):
     def run(self, **kwargs):
         raise RuntimeError("模型出错")
+
+
+def parse_sse(text):
+    events = []
+    for chunk in text.split("\n\n"):
+        for line in chunk.split("\n"):
+            if line.startswith("data: "):
+                events.append(json.loads(line[len("data: "):]))
+    return events
 
 
 class WebuiTest(unittest.TestCase):
@@ -75,6 +91,33 @@ class WebuiTest(unittest.TestCase):
         response = self.client.post("/api/chat", json={})
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.get_json())
+
+    def test_chat_stream_emits_deltas_and_done(self):
+        response = self.client.post("/api/chat/stream", json={"text": "你好"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content_type.startswith("text/event-stream"))
+        events = parse_sse(response.get_data(as_text=True))
+        kinds = [e["type"] for e in events]
+        self.assertEqual(kinds, ["asr", "answer_delta", "answer_delta", "answer", "tts", "done"])
+        self.assertEqual("".join(e["text"] for e in events if e["type"] == "answer_delta"), "回答内容")
+        done = events[-1]
+        self.assertEqual(done["answer"], "回答内容")
+        self.assertEqual(done["asr_text"], "你好")
+        self.assertTrue(done["audio_url"].startswith("/outputs/"))
+        audio = self.client.get(done["audio_url"])
+        self.assertEqual(audio.data, b"RIFF-dummy")
+        audio.close()
+
+    def test_chat_stream_without_input_returns_400(self):
+        response = self.client.post("/api/chat/stream", json={})
+        self.assertEqual(response.status_code, 400)
+
+    def test_chat_stream_pipeline_error_reports_event(self):
+        app = create_app(FailingPipeline(), self.tmp.name)
+        response = app.test_client().post("/api/chat/stream", json={"text": "你好"})
+        self.assertEqual(response.status_code, 200)
+        events = parse_sse(response.get_data(as_text=True))
+        self.assertEqual(events[-1], {"type": "error", "error": "模型出错"})
 
     def test_reset(self):
         response = self.client.post("/api/reset")

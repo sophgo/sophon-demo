@@ -44,7 +44,8 @@ class RealtimeRunner:
 
     def __init__(self, asr, llm, tts, output, detector,
                  on_event=_print_event, sample_rate=SAMPLE_RATE,
-                 split_max_chars=60, split_comma_chars=8):
+                 split_max_chars=60, split_comma_chars=8,
+                 split_first_comma_chars=2):
         self.asr = asr
         self.llm = llm
         self.tts = tts
@@ -54,6 +55,7 @@ class RealtimeRunner:
         self.sample_rate = sample_rate
         self.split_max_chars = split_max_chars
         self.split_comma_chars = split_comma_chars
+        self.split_first_comma_chars = split_first_comma_chars
         self._utterances = queue.Queue()
 
     def close(self):
@@ -92,7 +94,8 @@ class RealtimeRunner:
         不用等整段回答生成完，这样合成耗时可以与后续解码重叠。
         """
         splitter = SentenceSplitter(max_chars=self.split_max_chars,
-                                    comma_chars=self.split_comma_chars)
+                                    comma_chars=self.split_comma_chars,
+                                    first_comma_chars=self.split_first_comma_chars)
         sentences = queue.Queue()
         speaker = threading.Thread(target=self._speak_worker, args=(sentences,), daemon=True)
         speaker.start()
@@ -200,7 +203,8 @@ def main():
 
     runner = RealtimeRunner(asr, llm, tts, output, detector,
                             split_max_chars=realtime.get("split_max_chars", 60),
-                            split_comma_chars=realtime.get("split_comma_chars", 8))
+                            split_comma_chars=realtime.get("split_comma_chars", 8),
+                            split_first_comma_chars=realtime.get("split_first_comma_chars", 2))
     print("开始监听，按 Ctrl-C 退出 ..." if args.input == "mic" else "开始处理输入音频 ...",
           flush=True)
     try:

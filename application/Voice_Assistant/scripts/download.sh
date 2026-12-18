@@ -10,10 +10,10 @@ pushd $scripts_dir
 bash ../../sample/Qwen3_ASR/scripts/download.sh cv84x6_06b
 
 # Qwen3.5 语言模型
-if [ ! -f "../models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220525.bmodel" ]; then
+if [ ! -f "../models/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel" ]; then
     mkdir -p ../models/Qwen3_5
     pushd ../models/Qwen3_5
-    python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_dynamic_20260914_220525.bmodel
+    python3 -m dfss --url=open@sophgo.com:/sophon-demo/Qwen3_5/qwen3.5-4b-int4-autoround_w4bf16_seq2048_cv84x6_4core_history_dynamic_20260914_155714.bmodel
     python3 -m dfss --url=open@sophgo.com:sophon-demo/Qwen3_5/config.zip
     # 部分 SoC 没有 unzip，用 Python 解压
     python3 -c "import zipfile; zipfile.ZipFile('config.zip').extractall('.')"
