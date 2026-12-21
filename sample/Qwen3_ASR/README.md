@@ -82,6 +82,7 @@ chmod -R +x scripts/
 > 2. 两个 bmodel 的单次输入上限都是 256 个 token，其中音频约占 13 token/秒，因此单段音频不宜超过约 17 秒。更长的音频需要用更大的 `--max_input_length` 重新编译。
 > 3. 本例程验证的是静态（文件名带 `static`）的 bmodel，动态 bmodel 未做测试。
 > 4. `python/qwen_asr_processor` 是 `qwen_asr` 包中前处理代码的原样副本。`qwen_asr` 包要求 `transformers==4.57.6`，与 `transformers==5.7.0` 无法同时安装，而 bmodel 推理只用到其中的前处理部分，因此这里不再依赖 `qwen_asr` 包。
+> 5. CV84X6的20261221版本模型由新版TPU-MLIR编译，内置的固件包含多进程并行支持，多个进程可以同时运行（已在CV84X6上实测两个ASR进程及ASR与CAM++进程同时运行）；进程不绑定TPU核运行时需要配套的新版bmtpu驱动，旧版驱动下请将各进程绑定到不同的TPU核。
 
 ### 4.2 自行编译模型
 
@@ -94,7 +95,7 @@ chmod -R +x scripts/
 识别单个音频文件：
 
 ```bash
-python3 qwen3_asr.py -m ../models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261029_124835.bmodel -c config -a ../datasets/asr_zh.wav
+python3 qwen3_asr.py -m ../models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261221_151455.bmodel -c config -a ../datasets/asr_zh.wav
 ```
 
 输出如下：
@@ -103,8 +104,8 @@ python3 qwen3_asr.py -m ../models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core
 language Chinese
 甚至出现交易几乎停滞的情况。
 
-FTL: 0.130 s
-TPS: 23.470 token/s
+FTL: 0.141 s
+TPS: 23.980 token/s
 ```
 
 交互模式（不带 `-a`）时，输入 `@<音频路径>` 开始识别，输入 `/exit` 退出：
@@ -156,7 +157,7 @@ python3 -m unittest discover -s tests -v
 | CV84X6 | 0.6B | asr_zh.wav | 甚至出现交易几乎停滞的情况。 |
 | CV84X6 | 0.6B | asr_en.wav | Uh huh. Oh yeah, yeah. He wasn't even that big when I started listening to him, but and his solo music didn't do overly well, but he did very well when he started writing for other people. |
 | CV84X6 | 1.7B | asr_zh.wav | 甚至出现交易几乎停滞的情况。 |
-| CV84X6 | 1.7B | asr_en.wav | Um. Oh, yeah, yeah. He wasn't even that big when I started listening to him, but and his solo music didn't do overly well, but he did very well when he started writing for other people. |
+| CV84X6 | 1.7B | asr_en.wav | Um. Oh yeah, yeah. He wasn't even that big when I started listening to him, but and his solo music didn't do overly well, but he did very well when he started writing for other people. |
 
 > **注意：**
 > 1. `asr_en.wav` 为 48 kHz / 24 位，例程会自动重采样到 16 kHz。
@@ -169,10 +170,10 @@ python3 -m unittest discover -s tests -v
 
 | 测试平台 | 测试模型 | 测试音频 | 音频时长 | FTL | TPS |
 | -------- | -------- | -------- | -------- | --- | --- |
-| CV84X6 | qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static | asr_zh.wav | 4 s | 0.13 | 23.5 |
-| CV84X6 | qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static | asr_en.wav | 15 s | 0.25 | 23.7 |
-| CV84X6 | qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static | asr_zh.wav | 4 s | 0.33 | 7.7 |
-| CV84X6 | qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static | asr_en.wav | 15 s | 0.56 | 7.6 |
+| CV84X6 | qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static | asr_zh.wav | 4 s | 0.14 | 24.0 |
+| CV84X6 | qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static | asr_en.wav | 15 s | 0.26 | 24.1 |
+| CV84X6 | qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static | asr_zh.wav | 4 s | 0.35 | 7.7 |
+| CV84X6 | qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static | asr_en.wav | 15 s | 0.56 | 7.7 |
 
 > **注意：**
 > 1. 性能测试结果具有一定的波动性，建议多次测试取平均值。

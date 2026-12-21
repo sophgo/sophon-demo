@@ -2,7 +2,7 @@
   "system_prompt": "你是一个语音助手。请用一两句简短、口语化的中文直接回答，不要使用列表、表情符号或其他特殊符号。",
   "asr": {
     "name": "qwen3_asr",
-    "model": "sample/Qwen3_ASR/models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261029_124835.bmodel",
+    "model": "sample/Qwen3_ASR/models/CV84X6/qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261221_151455.bmodel",
     "config": "sample/Qwen3_ASR/python/config"
   },
   "llm": {

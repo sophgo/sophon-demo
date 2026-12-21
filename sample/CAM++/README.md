@@ -77,6 +77,9 @@ chmod -R +x scripts/
     └── campplus_npy.py                             #生成数据集的程序
 ```
 
+> **注意：**
+> 1. CV84X6的bmodel已于20261221用新版TPU-MLIR重新编译，内置的固件包含多进程并行支持，可与其他CV84X6模型（如Qwen3-ASR）的进程同时运行；进程不绑定TPU核运行时需要配套的新版bmtpu驱动，旧版驱动下请将各进程绑定到不同的TPU核。
+
 ### 3.2 自行编译模型
 此部分请参考[Campplus模型导出与编译](./docs/Campplus_Export_Guide.md)
 
@@ -99,7 +102,7 @@ bmrt_test --bmodel models/BM1684X/campplus_bm1684x_fp32_1b.bmodel
 |   SE7-32    | BM1684X/campplus_bm1684x_fp32_1b.bmodel        |        58.38       |
 |   SE9-16    | BM1688/campplus_bm1688_fp32_1b.bmodel          |       101.50       |
 |   SE9-8     | CV186X/campplus_cv186x_fp32_1b.bmodel          |       100.69       |
-|   SE13-64   | CV84X6/campplus_cv84x6_fp32_1b.bmodel       |        76.84       |
+|   SE13-64   | CV84X6/campplus_cv84x6_fp32_1b.bmodel       |        72.79       |
 
 > **测试说明**：
 1. 性能测试结果具有一定的波动性；
@@ -121,8 +124,8 @@ bmrt_test --bmodel models/BM1684X/campplus_bm1684x_fp32_1b.bmodel
 |   SE9-8     |campplus       |campplus_bm1684x_fp32_1b.bmodel|    0.28   |     109.64    |      99.35   |      0.02      |
 |   SRM1-20   |campplus.py    |campplus_bm1684x_fp32_1b.bmodel|   41.85   |     199.03    |      66.49   |      0.00      |
 |   SRM1-20   |campplus       |campplus_bm1684x_fp32_1b.bmodel|    0.22   |      48.48    |      59.91   |      0.23      |
-|   SE13-64   |campplus.py    |campplus_cv84x6_fp32_1b.bmodel|   49.19   |      43.01   |      74.20   |      0.00      |
-|   SE13-64   |campplus       |campplus_cv84x6_fp32_1b.bmodel|    0.20   |      99.32   |      72.44   |      0.01      |
+|   SE13-64   |campplus.py    |campplus_cv84x6_fp32_1b.bmodel|   24.17   |      12.40   |      70.55   |      0.00      |
+|   SE13-64   |campplus       |campplus_cv84x6_fp32_1b.bmodel|    0.17   |      65.38   |      69.59   |      0.02      |
 
 > **测试说明**：
 > 1. 时间单位均为毫秒(ms)，统计的时间均为平均每个音频文件处理的时间；

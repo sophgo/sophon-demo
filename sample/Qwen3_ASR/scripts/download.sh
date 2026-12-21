@@ -7,8 +7,8 @@ scripts_dir=$(dirname $(readlink -f "$0"))
 # bmodel、分词器配置和测试音频都在 dfss 上
 dfss_url=open@sophgo.com:/ext_model_information/LLM/LLM-TPU
 assets_url=open@sophgo.com:sophon-demo/Qwen3_ASR
-bmodel_06b=qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261029_124835.bmodel
-bmodel_17b=qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static_20261030_095454.bmodel
+bmodel_06b=qwen3-asr-0.6b_bf16_seq512_cv84x6_1core_static_20261221_151455.bmodel
+bmodel_17b=qwen3-asr-1.7b_bf16_seq512_cv84x6_1core_static_20261221_160846.bmodel
 
 def_zip_extract='import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
 
@@ -42,7 +42,7 @@ function download_datasets {
 }
 
 # bmodel 文件名与应有的字节数（与服务器一致），用于发现下载中断造成的截断
-bmodels="$bmodel_06b:1583431680 $bmodel_17b:4095262720"
+bmodels="$bmodel_06b:1584422912 $bmodel_17b:4096253952"
 
 # $1 为要下载的 bmodel 文件名
 function download_bmodel {
