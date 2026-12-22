@@ -153,6 +153,7 @@ SOPHON-DEMO提供的例子从易到难分为`tutorial`、`sample`、`application
 | [LLM_api_server](./application/LLM_api_server/README.md)                 | 类Openai_api的LLM服务      | Python      | BM1684X/BM1688              |
 | [Audio_assistant](./application/Audio_assistant/README.md)               | 语音助手                   | C++/Python  | BM1684X/BM1688              |
 | [meeting_summary](./application/meeting_summary/README.md)               | 会议纪要                   | Python      | BM1684X                      |
+| [CV_VLM_Refine](./application/CV_VLM_Refine/README.md)                   | 多路CV初筛+VLM精筛（4B 1+3 / 9B 2+2） | C++/Python  | CV84X6                       |
 
 ## 版本说明
 | 版本    | 说明 | 

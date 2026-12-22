@@ -153,6 +153,7 @@ The examples provided by SOPHON-DEMO are divided into three modules: `tutorial`,
 | [LLM_api_server](./application/LLM_api_server/README.md)                 | Openai_api-like LLM Service                       | Python      | BM1684X/BM1688              |
 | [Audio_assistant](./application/Audio_assistant/README.md)               | Audio assistant                                   | C++/Python  | BM1684X/BM1688              |
 | [meeting_summary](./application/meeting_summary/README.md)               | Meeting Summary                                   | Python      | BM1684X                      |
+| [CV_VLM_Refine](./application/CV_VLM_Refine/README.md)                   | Multi-stream CV Detection + VLM Refinement (4B 1+3 / 9B 2+2) | C++/Python  | CV84X6                       |
 
 ## Release Notes
 | version | description | 

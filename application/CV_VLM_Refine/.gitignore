@@ -1,0 +1,14 @@
+models/
+datasets/
+results/
+cpp/build*/
+__pycache__/
+*.pyc
+*.so
+!third_party/cv84x6_gguf_jit/aarch64/libggml-cv84x6.so
+*.o
+.pytest_cache/
+.ruff_cache/
+*.log
+*.zip
+.download.*/

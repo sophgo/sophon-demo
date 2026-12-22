@@ -1,0 +1,4 @@
+numpy>=1.22
+Pillow>=9.1
+Flask>=2.2
+pytest>=7

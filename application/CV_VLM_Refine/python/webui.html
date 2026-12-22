@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+============================================================================
+
+ Copyright (C) 2026 Sophgo Technologies Inc.  All rights reserved.
+
+ SOPHON-DEMO is licensed under the 2-Clause BSD License except for the
+ third-party components.
+
+============================================================================
+-->
+
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CV84X6 · 场景复核</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:32px 4vw 56px;max-width:1280px;background:#10151c;color:#eaf1f9;font:15px/1.5 system-ui,sans-serif}
+header,nav,.row,figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+small,#state,span{color:#aab9cc}small{letter-spacing:2px}h1{font-size:28px;margin:5px 0}h2{font-size:18px;margin:25px 0 12px}
+button{border:1px solid #415263;background:transparent;color:inherit;padding:10px 16px;font:inherit;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{background:#94ead6;color:#10282c;border-color:transparent}button:disabled{opacity:.7}
+#metrics,.grid{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+#metrics{margin-top:22px;grid-template-columns:repeat(3,1fr) 2fr}
+article,figure{margin:0;border-radius:10px;background:#1a2330;border:1px solid #2a3748;overflow:hidden}
+article{padding:16px}strong{display:block;font-size:27px;font-variant-numeric:tabular-nums}
+img{width:100%;display:block;object-fit:contain;background:black;aspect-ratio:1}
+figcaption{padding:10px 13px;font-size:14px}b{color:#94ead6}b.no,#error{color:#ffab89}
+#cores{display:flex;gap:12px}#cores div{flex:1}meter{width:100%;display:block;accent-color:#94ead6}
+.grid:empty:before{content:'等待画面…';color:#aab9cc;padding:20px 0}
+@media(max-width:800px){#metrics,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}article:nth-child(3),article:last-child{grid-column:1/-1}body{padding:18px}article{padding:10px}strong{font-size:23px}}
+</style>
+<header><div><small>CV84X6　/　PP-YOLOE-M　+　QWEN3.5</small><h1>场景复核</h1></div>
+<nav><button data-mode="4b">4B · 1+3</button><button data-mode="9b">9B · 2+2</button></nav></header>
+<div id="state" role="status">连接中…</div><div id="error" role="alert"></div>
+<section id="metrics">
+<article><span>解码 FPS</span><strong id="decode">—</strong></article>
+<article><span>检测 FPS</span><strong id="cv">—</strong></article>
+<article><span>精筛完成组数</span><strong id="groups">—</strong></article>
+<article><span>TPU 利用率</span><div id="cores"></div></article>
+</section>
+<h2>实时初筛</h2><section id="live" class="grid"></section>
+<div class="row"><h2>最近一组精筛</h2><span id="time"></span></div>
+<section id="answers" class="grid"></section>
+<script>
+const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')];
+let switching=false, generation=0;
+function card(item){
+ const fig=document.createElement('figure'), img=new Image(), title=document.createElement('figcaption');
+ img.src='data:image/jpeg;base64,'+item.image; img.alt=item.label;
+ title.textContent='通道 '+(item.stream+1)+' · #'+item.frame+' '+item.label;
+ const badge=document.createElement('b');
+ badge.textContent=item.answer?(item.answer==='是'?'确认':'否决'):item.score?Math.round(item.score*100)+'%':'无候选';
+ if(item.answer==='否')badge.className='no';
+ title.append(badge); fig.append(img,title);return fig;
+}
+function render(s){
+ $('error').textContent=s.error||'';
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===s.mode));
+ if(!s.mode){
+  $('state').textContent='离线';
+  for(const id of ['live','answers','cores','time'])$(id).replaceChildren();
+  for(const id of ['decode','cv','groups'])$(id).textContent='—';
+  return;
+ }
+ const width=s.mode==='4b'?1:2;
+ const backend=(s.vlm_backend||'llamacpp')==='llamacpp'?' · llama.cpp':'';
+ $('state').textContent=(s.error?'已停止':'运行中')+' · '+s.streams+' 路输入'+backend+' · VLM 核 '+(width===1?'0':'0, 1')+' · CV 核 '+(width===1?'1, 2, 3':'2, 3');
+ $('decode').textContent=s.decode_fps.toFixed(1);$('cv').textContent=s.cv_fps.toFixed(1);
+ $('groups').textContent=s.groups;
+ $('cores').replaceChildren(...s.cores.map((n,i)=>{
+  const d=document.createElement('div'),m=document.createElement('meter');
+  d.textContent='核'+i+' '+(n==null?'—':n+'%');m.max=100;m.value=n||0;d.append(m);return d;
+ }));
+ $('live').style.gridTemplateColumns='repeat(auto-fit,minmax(min(250px,100%),1fr))';
+ $('live').replaceChildren(...Object.values(s.views).map(card));
+ $('answers').replaceChildren(...s.answers.map(card));
+ $('time').textContent=s.last?'本组耗时 '+(s.last.elapsed_ms/1000).toFixed(2)+' s':'';
+}
+async function poll(){
+ if(switching)return;
+ const id=generation;
+ try{const data=await(await fetch('/api/status')).json();if(id===generation)render(data)}
+ catch(e){$('error').textContent='无法读取服务状态'}
+}
+buttons.forEach(b=>b.onclick=async()=>{
+ switching=true;generation++;buttons.forEach(x=>x.disabled=true);
+ $('state').textContent='正在释放旧模型并加载新模式…';
+ try{
+  const r=await fetch('/api/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:b.dataset.mode})});
+  if(!r.ok)throw Error((await r.json()).error);
+ }catch(e){$('error').textContent=e.message}
+ finally{switching=false;buttons.forEach(x=>x.disabled=false);poll()}
+});
+async function refresh(){await poll();setTimeout(refresh,1000)}
+refresh();
+</script>
+</html>
