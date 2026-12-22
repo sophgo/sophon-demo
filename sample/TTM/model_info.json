@@ -1,0 +1,407 @@
+{
+  "model_name": "IBM Granite TinyTimeMixer R3 (TTM R3)",
+  "task": "Time Series Forecasting (zero-shot, univariate)",
+  "source": "https://huggingface.co/ibm-granite/granite-timeseries-ttm-r3",
+  "source_revision": "ea17cfd2e3edcaea21eb8dcecd18bf88971482fa",
+  "official_code": "https://github.com/ibm-granite/granite-tsfm",
+  "official_code_revision": "9784d87c6336f43350926bc5672ebc32a8bb8b2b",
+  "official_class": "tsfm_public.models.tinytimemixer.TinyTimeMixerForDecomposedPrediction",
+  "vendor": "IBM Granite",
+  "license": "Apache-2.0",
+  "license_note": "Only ibm-granite/granite-timeseries-ttm-r3 is used. ibm-research/ttm-r3 is CC-BY-NC-SA (non-commercial) and must not be used.",
+  "params": 1414514,
+  "weights_sha256": "8ec0509a18a38f65b02f046fc28298ab3acf5d54eecb0a0df959b9fa001bc9fb",
+  "architecture": {
+    "type": "decomposed TinyTimeMixer (trend + residual)",
+    "scaling": "std (masked, host-side via ttm_host_prepost.py; forecasters internally use NOPScaler)",
+    "decomposition": "robust_lowess_like (Gaussian kernel w=77, 2 Tukey reweighting rounds) — host-side, per-window (batch conv1d reduction order flips Tukey selectors)",
+    "trend_branch": {
+      "context_length": 512,
+      "patch_length": 64,
+      "patch_stride": 64,
+      "d_model": 8,
+      "num_layers": 10,
+      "decoder_d_model": 8,
+      "decoder_num_layers": 2
+    },
+    "residual_branch": {
+      "context_length": 90,
+      "patch_length": 9,
+      "patch_stride": 9,
+      "d_model": 128,
+      "num_layers": 10,
+      "decoder_d_model": 64,
+      "decoder_num_layers": 4
+    },
+    "quantile_head": {
+      "levels": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9
+      ],
+      "hidden": 8,
+      "kernel_size": 3,
+      "merge": "combine_quantiles_fast (sqrt of squared widths, median width zeroed)"
+    },
+    "self_attn": false,
+    "fft_embedding": true
+  },
+  "input": {
+    "scaled": {
+      "shape": [
+        1,
+        512,
+        1
+      ],
+      "dtype": "float32",
+      "note": "Host-preprocessed masked-scaled context (HostPrePost.preprocess, one window at a time)."
+    },
+    "residual": {
+      "shape": [
+        1,
+        90,
+        1
+      ],
+      "dtype": "float32",
+      "note": "Host-side LOWESS residual tail (last 90 points). Masks are NOT graph inputs: the forecasters use a NOPScaler internally, so past_observed_mask has no live data path."
+    }
+  },
+  "output": {
+    "trend_quantile": {
+      "shape": [
+        1,
+        9,
+        30,
+        1
+      ],
+      "dtype": "float32",
+      "note": "Trend forecaster quantiles in scaled space; point = quantile[:,4] (median), sliced on host."
+    },
+    "resid_quantile": {
+      "shape": [
+        1,
+        9,
+        30,
+        1
+      ],
+      "dtype": "float32",
+      "note": "Residual forecaster quantiles in scaled space. Host merges + inverse-scales (HostPrePost.postprocess)."
+    }
+  },
+  "preprocess": "Host: masked StdScaler + robust LOWESS, one window per call (ttm_host_prepost.HostPrePost.preprocess); only scaled/residual cross to the device.",
+  "postprocess": "Host: quantile merge (combine_quantiles_fast) + inverse scaling (HostPrePost.postprocess); median rows provide the point forecasts.",
+  "ops": [
+    "Add",
+    "AveragePool",
+    "Cast",
+    "Concat",
+    "Conv",
+    "CumSum",
+    "Div",
+    "Erf",
+    "Expand",
+    "Gather",
+    "Gemm",
+    "Greater",
+    "InstanceNormalization",
+    "LayerNormalization",
+    "Mul",
+    "ReduceMean",
+    "Reshape",
+    "Slice",
+    "Softmax",
+    "Softplus",
+    "Sub",
+    "Tile",
+    "Transpose",
+    "Unsqueeze",
+    "Where"
+  ],
+  "export": {
+    "script": "tools/export_onnx.py --split",
+    "onnx_opset": 18,
+    "onnx_ir": 10,
+    "onnx_nodes": 1933,
+    "onnx_sha256": "02a76bdb75027c4f43ae0a4d294e814688b5d79688d0875b59a08d7287750ceb",
+    "deploy_script": "tools/prepare_tpu_onnx.py --split",
+    "deploy_opset": 17,
+    "deploy_ir": 9,
+    "deploy_nodes": 1087,
+    "deploy_sha256": "f7924aaf2d80c8716edf7e02faaa39ee17e08ef3c90da063c74fe739d938d715",
+    "parity_with_pytorch": "hospital window 0 (440/512 masked, former TC-101 trigger): point max_abs 7.629e-06, quantile max_abs 1.049e-05 vs the official eager replay (ORT on ttm_r3_tpu.onnx).",
+    "note": "Split graph = forecasters only. A four-output variant (separate point tensors) was discarded: TPU-MLIR io_tag placed the resid_point Slice buffer inside the resid_quantile Permute buffer (480-byte offset), so the two graph outputs corrupted each other on device. Points equal quantile[:,4] exactly, so only the two quantile tensors are exported."
+  },
+  "bmodels": {
+    "CV186X": {
+      "fp32": "ttm_r3_cv186x_fp32_1b.bmodel",
+      "fp16": "ttm_r3_cv186x_fp16_1b.bmodel",
+      "fp32_size": 12767232,
+      "fp16_size": 10022912,
+      "fp32_sha256": "74f39dc0e2a3294d0bb5ccebe18e176ad29859f86e006c02abd17d4512a9985c",
+      "fp16_sha256": "3e60aa1af54964acffd1a24a3d48c4b194477c6f9281629304e31a66c18d8cf3",
+      "io_dtype": "float32 (scale 1, zero_point 0) for all precisions",
+      "subnets": 1,
+      "compile_env": "TPU-MLIR 1.30.2 (B.2.2+v1.30.2-20260831), CV186X SoC SDK 2.2.0"
+    },
+    "BM1688": {
+      "fp32": "ttm_r3_bm1688_fp32_1b.bmodel",
+      "fp16": "ttm_r3_bm1688_fp16_1b.bmodel",
+      "fp32_size": 12767232,
+      "fp16_size": 10022912,
+      "fp32_sha256": "9fc1e314689f7ce5053c7ea0f9d178db7b3bbda276a899d35584f30916018bff",
+      "fp16_sha256": "3666f94d58ee7479ce4cf1bc2666a9abe60f941e02ee35767484af52b208b6cb",
+      "io_dtype": "float32 (scale 1, zero_point 0) for all precisions",
+      "subnets": 1,
+      "compile_env": "TPU-MLIR 1.30.2 (B.2.2+v1.30.2-20260831), SE9 SoC SDK 2.2.0 se9-soc-sdk (sample cross-compiled for BM1688, TC-015)"
+    },
+    "BM1684X": {
+      "fp32": "ttm_r3_bm1684x_fp32_1b.bmodel",
+      "fp16": "ttm_r3_bm1684x_fp16_1b.bmodel",
+      "fp32_size": 13238272,
+      "fp16_size": 10506240,
+      "fp32_sha256": "cbeb4714f3790bf0c17fbfc6a7597eed0bd9e619edcd92cd4b4acd290222a541",
+      "fp16_sha256": "b77002e0945eb7a00d97b166efa0897e56286bb091909186378d6599c3a80c62",
+      "io_dtype": "float32 (scale 1, zero_point 0) for all precisions",
+      "subnets": 1,
+      "compile_env": "TPU-MLIR 1.30.2 (B.2.2+v1.30.2-20260831), SE7 SDK 26.03.01 soc-sdk (sample cross-compiled with host aarch64 g++-9.4/glibc-2.31 sysroot; container g++-11.4 output needs GLIBC 2.33+ and does not run on the 26.03.01 firmware, TC-016)"
+    }
+  },
+  "precision_matrix": {
+    "fp32": {
+      "status": "verified_on_device",
+      "device": "SE9-8 / CV186AH, SDK 2.2.0",
+      "metrics": {
+        "electricity_H": {
+          "mse": 6491.2,
+          "mae": 47.28,
+          "rmse": 59.86,
+          "wql": 0.11757
+        },
+        "solar_H": {
+          "mse": 1086.03,
+          "mae": 15.43,
+          "rmse": 28.88,
+          "wql": 2.18054
+        }
+      },
+      "vs_pytorch": {
+        "hospital_win0_point_max_abs": 3.815e-06,
+        "hospital_win0_quantile_max_abs": 7.629e-06,
+        "hospital_64win_point_max_abs": 0.0001831,
+        "gift_eval_hospital_M_short": {
+          "device_mase": 0.879797,
+          "pytorch_ref_mase": 0.879797,
+          "rel_diff": 1.55e-08
+        },
+        "gift_eval_electricity_H_short_mase_rel_diff": 6.99e-07,
+        "gift_eval_ett1_H_medium_mase_rel_diff": 2.76e-07,
+        "gift_eval_bizitobs_application_10S_long_mase_rel_diff": 0.000227,
+        "hospital_note": "hospital_win0_* / hospital_64win_* are split-graph device measurements vs eager on hospital windows (2026-11-12)."
+      },
+      "note": "TC-101 fixed via host/device split. All 4 TC-101 reference configs match the PyTorch reference (MASE rel diff 1.55e-8 .. 2.27e-4; max across all 12 metrics 3.2e-4, MSE[mean] of the 30-step-recursion long config)."
+    },
+    "fp16": {
+      "status": "verified_on_device",
+      "device": "SE9-8 / CV186AH, SDK 2.2.0",
+      "metrics": {
+        "electricity_H": {
+          "mse": 6490.24,
+          "mae": 47.27,
+          "rmse": 59.85,
+          "wql": 0.11755
+        },
+        "solar_H": {
+          "mse": 1086.01,
+          "mae": 15.42,
+          "rmse": 28.88,
+          "wql": 2.18018
+        }
+      },
+      "vs_pytorch": {
+        "hospital_win0_point_max_abs": 0.005413,
+        "hospital_64win_point_max_abs": 0.5574,
+        "gift_eval_mase_vs_ref": {
+          "hospital/M/short": "-0.00%",
+          "electricity/H/short": "+0.01%",
+          "ett1/H/medium": "-0.01%",
+          "bizitobs_application/10S/long": "+14.99% (fp16 recursion drift over 30 steps)"
+        },
+        "hospital_note": "hospital_win0_* / hospital_64win_* are split-graph device measurements vs eager on hospital windows (2026-11-12)."
+      },
+      "note": "Split graph fp16 needs no quantisation table. 64/64 merged-quantile monotonic on all three chips."
+    }
+  },
+  "device_consistency": {
+    "python_vs_cpp": "element-wise identical (trend/resid quantile max_abs = 0) for FP32 and FP16 on the same BModel, 64 windows each (split-graph samples, 2026-11-13/16/17)",
+    "input_validation": "wrong length / NaN / missing file / broken BModel all fail with non-zero exit on both runtimes (TC-002)",
+    "memory": "3 repeated full runs show no memory growth on SE9-8 (370->369->370->370 MB, split-graph sample, 2026-12-17)",
+    "bmrt_test": "passed for both precisions on all three chips (launch total, zero input, split-graph artifacts 2026-12-17): CV186X FP32/FP16 2890/1251 us, BM1688 2896/1310 us, BM1684X 1943/1324 us"
+  },
+  "full_gift_eval": {
+    "status": "completed_2026-11-13",
+    "protocol": "official gift-eval (commit ae3c634), 97 configs = 55 short + 21 datasets x (medium, long)",
+    "precisions_completed": [
+      "fp32",
+      "fp16"
+    ],
+    "mase_rank_geo_vs_seasonal_naive": {
+      "fp32": {
+        "short": 0.8954,
+        "medium": 1.4215,
+        "long": 1.5572,
+        "all": 1.1156
+      },
+      "fp16": {
+        "short": 0.8954,
+        "medium": 1.4236,
+        "long": 1.5725,
+        "all": 1.1183
+      }
+    },
+    "crps_rank_geo_all": {
+      "fp32": 1.0173,
+      "fp16": 1.0181
+    },
+    "note": "Single 512-30 model + median recursion (H>30), zero-shot; differs from the official revision-zoo leaderboard by design (docs/gift_eval_full.md section 3). Details: docs/gift_eval_full.md section 5.",
+    "results": "Generated by the official-protocol evaluation script (not part of this sample); see docs/gift_eval_full.md section 6."
+  },
+  "test_dataset": "Salesforce/GiftEval @30841734ac5cfddbd0c3bad6d09d2b6b32becbb0, configs electricity/H and solar/H, 32 tail windows each (512 context -> 30 targets)",
+  "host_reference_metrics": {
+    "electricity_H": {
+      "windows": 32,
+      "mse": 6491.2,
+      "mae": 47.28,
+      "rmse": 59.86,
+      "wql": 0.11757
+    },
+    "solar_H": {
+      "windows": 32,
+      "mse": 1086.03,
+      "mae": 15.43,
+      "rmse": 28.88,
+      "wql": 2.18054
+    },
+    "runtime": "ONNX Runtime FP32 on x86 host (split graph, host preprocess/merge)"
+  },
+  "metrics": [
+    "MSE",
+    "MAE",
+    "RMSE",
+    "weighted quantile loss",
+    "max abs error",
+    "cosine similarity"
+  ],
+  "platform": [
+    "CV186X",
+    "BM1688",
+    "BM1684X"
+  ],
+  "target_arch": "soc",
+  "ref_sample": "sample/CAM++",
+  "ref_sample_reason": "Same-target numeric BMRT C++ sample with bm_wrapper.hpp and SAIL Python sample; directory layout and README structure follow it.",
+  "sample_retest": {
+    "date": "2026-11-13",
+    "tc": "TC-014",
+    "windows": 64,
+    "python_cpp_max_abs": 0,
+    "vs_eager_merged_point_max_abs": {
+      "fp32": 0.00042725,
+      "fp16": 0.66064
+    },
+    "vs_eager_merged_point_cos_min": {
+      "fp32": 0.99999981,
+      "fp16": 0.99999957
+    },
+    "merged_quantile_monotonic_windows": {
+      "fp32": "64/64",
+      "fp16": "64/64"
+    },
+    "speed_windows_per_s": {
+      "cpp": {
+        "fp32": 316.645,
+        "fp16": 646.144
+      },
+      "python": {
+        "fp32": 152.8,
+        "fp16": 216.44
+      }
+    },
+    "note": "FP32/FP16 merged quantiles are 64/64 monotonic on all three chips.",
+    "bm1688": {
+      "date": "2026-11-16",
+      "tc": "TC-015",
+      "windows": 64,
+      "python_cpp_max_abs": 0,
+      "vs_eager_merged_point_max_abs": {
+        "fp32": 0.00042725,
+        "fp16": 0.66064
+      },
+      "vs_eager_merged_point_cos_min": {
+        "fp32": 0.99999981,
+        "fp16": 0.99999927
+      },
+      "merged_quantile_monotonic_windows": {
+        "fp32": "64/64",
+        "fp16": "64/64"
+      },
+      "speed_windows_per_s": {
+        "cpp": {
+          "fp32": 316.725,
+          "fp16": 650.27
+        },
+        "python": {
+          "fp32": 162.24,
+          "fp16": 215.48
+        }
+      },
+      "bm1688_vs_cv186x_cpp": {
+        "fp32": "max_abs = 0 (bit-identical)",
+        "fp16": "max_abs 0.00888991, cos_min 0.99999006"
+      },
+      "note": "FP32 outputs are bit-identical across BM1688 and CV186X."
+    },
+    "bm1684x": {
+      "date": "2026-11-17",
+      "tc": "TC-016",
+      "windows": 64,
+      "python_cpp_max_abs": 0,
+      "vs_eager_merged_point_max_abs": {
+        "fp32": 0.0004272,
+        "fp16": 0.7047
+      },
+      "vs_eager_merged_point_cos_min": {
+        "fp32": 0.99999984,
+        "fp16": 0.99999934
+      },
+      "merged_quantile_monotonic_windows": {
+        "fp32": "64/64",
+        "fp16": "64/64"
+      },
+      "speed_windows_per_s": {
+        "cpp": {
+          "fp32": 507.062,
+          "fp16": 740.36
+        },
+        "python": {
+          "fp32": 229.56,
+          "fp16": 271.51
+        }
+      },
+      "bm1684x_vs_bm1688_cpp": {
+        "fp32": "max_abs 1.5497e-06, cos_min 1.00000000",
+        "fp16": "max_abs 3.9063e-03, cos_min 0.99999971"
+      },
+      "bm1684x_vs_cv186x_cpp": {
+        "fp32": "max_abs 1.5497e-06, cos_min 1.00000000",
+        "fp16": "max_abs 3.9063e-03, cos_min 0.99999971"
+      },
+      "note": "BM1684X FP32 differs from BM1688/CV186X by at most 1.5e-06 (accumulation order), unlike the bit-identical BM1688-vs-CV186X pair."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+# Host-side environment used to export the R3 ONNX graph and to build the
+# PyTorch reference (Python 3.10.12, CPU-only PyTorch).  Versions match the
+# environment the shipped ONNX was exported with (ONNX producer metadata:
+# pytorch 2.14.1+cpu).
+torch==2.14.1
+transformers==4.51.1
+datasets==2.17.1
+scikit-learn==1.7.2
+numpy==1.26.4
+pyarrow==25.0.1
+huggingface_hub==0.36.2
+onnx==1.23.2
+onnxruntime==1.23.2
+onnxsim==0.7.3

@@ -1,0 +1,36 @@
+# Downloaded models / datasets (fetched by scripts/download.sh)
+models/
+datasets/
+
+# Compiled bmodels and TPU-MLIR intermediates
+*.bmodel
+*.bmodel.json
+*.bmodel.net_*.profile
+*.mlir
+*.prototxt
+*_cali_table
+*_qtable
+compiler_profile_*.txt
+shape_pattern_qtable
+*ref_files.json
+*.layer_group_config.json
+*.layer_group_cache.json
+*.npz
+# per-bmodel TPU-MLIR context directories written next to the mlir
+/scripts/*_1b/
+
+# Exported onnx (large, regenerate via tools/export_onnx.py)
+*.onnx
+*.onnx.data
+
+# Runtime outputs
+results/
+log/
+__pycache__/
+*.pyc
+
+# Cross-compiled binaries
+*.soc
+*.pcie
+build/
+build_*/

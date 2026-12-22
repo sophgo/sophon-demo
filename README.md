@@ -138,6 +138,7 @@ SOPHON-DEMO提供的例子从易到难分为`tutorial`、`sample`、`application
 | [MP_SENet](./sample/MP_SENet/README.md)                       | 语音降噪          | C++/Python | FP32/BF16      | BM1684X        |
 | [Silero](./sample/Silero/README.md)                         | 语音活动检测      | C++/Python | FP16           | BM1684X/CV84X6                      |
 | [LightStereo](./sample/LightStereo/README.md)                 | 立体匹配          | C++/Python | FP32/FP16/INT8 | BM1684X/CV84X6/BM1688/CV186X        |
+| [TTM](./sample/TTM/README.md)                                 | 时序预测          | C++/Python | FP32/FP16      | CV186X/BM1688/BM1684X        |
 
 | application                                                              | 应用场景                  | 编程语言    | 支持硬件                     |
 |---                                                                       |---                       |---          | ---                         |

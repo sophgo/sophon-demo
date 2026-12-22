@@ -138,6 +138,7 @@ The examples provided by SOPHON-DEMO are divided into three modules: `tutorial`,
 | [MP_SENet](./sample/MP_SENet/README.md)                       | Speech Enhancement                 | C++/Python | FP32/BF16      | BM1684X        |
 | [Silero](./sample/Silero/README.md)                         | Voice Activity Detection           | C++/Python | FP16           | BM1684X/CV84X6                      |
 | [LightStereo](./sample/LightStereo/README.md)                 | Stereo                             | C++/Python | FP32/FP16/INT8 | BM1684X/CV84X6/BM1688/CV186X        |
+| [TTM](./sample/TTM/README.md)                                 | Time Series Forecasting            | C++/Python | FP32/FP16      | CV186X/BM1688/BM1684X        |
 
 | application                                                              | scenarios                                         | code        | supported hardware           |
 |---                                                                       |---                                                |---          | ---                          | 
