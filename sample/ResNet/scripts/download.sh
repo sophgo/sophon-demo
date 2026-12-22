@@ -33,7 +33,7 @@ then
     python3 -m dfss --url=open@sophgo.com:sophon-demo/ResNet/CV186X.tar.gz
     tar -zxvf CV186X.tar.gz -C ../models/
     rm -r CV186X.tar.gz
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/ResNet/models_260827/CV84X6.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/ResNet/models_261222/CV84X6.zip
     unzip CV84X6.zip -d ../models/
     rm CV84X6.zip
     echo "models download!"

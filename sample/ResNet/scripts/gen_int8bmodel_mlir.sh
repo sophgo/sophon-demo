@@ -79,7 +79,7 @@ function gen_int8bmodel()
             --num_core 2
         mv resnet50_int8_$1b_2core.bmodel $outdir/
     fi
-    if test $target = "bm1684x2" && test $1 -eq 4; then
+    if { test $target = "bm1684x2" -o $target = "cv84x6"; } && test $1 -eq 4; then
         model_deploy.py \
             --mlir resnet50_$1b.mlir \
             --quantize INT8 \

@@ -239,10 +239,10 @@ python3 tools/eval_imagenet.py --gt_path datasets/imagenet_val_1k/label.txt --re
 | SRM1-20      | resnet_bmcv.pcie   | resnet50_fp16_1b.bmodel  |  80.00 |
 | SRM1-20      | resnet_bmcv.pcie   | resnet50_int8_1b.bmodel  |  79.40 |
 | SRM1-20      | resnet_bmcv.pcie   | resnet50_int8_4b.bmodel  |  79.40 |
-| SE13-64      | resnet_opencv.py   | resnet50_fp16_1b.bmodel   |    80.00 |
-| SE13-64      | resnet_opencv.py   | resnet50_int8_1b.bmodel   |    79.80 |
-| SE13-64      | resnet_opencv.py   | resnet50_int8_4b.bmodel   |    79.80 |
-| SE13-64      | resnet_opencv.py   | resnet50_int8_4b_4core.bmodel   |    79.80 |
+| SE13-64      | resnet_opencv.py   | resnet50_fp16_1b.bmodel   |    79.90 |
+| SE13-64      | resnet_opencv.py   | resnet50_int8_1b.bmodel   |    79.70 |
+| SE13-64      | resnet_opencv.py   | resnet50_int8_4b.bmodel   |    79.70 |
+| SE13-64      | resnet_opencv.py   | resnet50_int8_4b_4core.bmodel   |    79.70 |
 | SE13-64      | resnet_bmcv.py     | resnet50_fp16_1b.bmodel   |    80.10 |
 | SE13-64      | resnet_bmcv.py     | resnet50_int8_1b.bmodel   |    80.10 |
 | SE13-64      | resnet_bmcv.py     | resnet50_int8_4b.bmodel   |    80.10 |
@@ -257,6 +257,7 @@ python3 tools/eval_imagenet.py --gt_path datasets/imagenet_val_1k/label.txt --re
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<1%的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
 > 3. SE13-64（CV84X6）的硬件 JPEG 解码器（`/dev/soph_vc_dec`）在 libsophon 0.4.13 已修复：早期固件硬件解码输出像素失真，导致走硬件解码的例程（bmcv 系列及 opencv.soc）精度比软件解码低约 11%，且 `resnet_bmcv.py` + `resnet50_int8_4b.bmodel` 会 `bmcv_image_copy_to err=9`；修复后硬件解码路径精度与软件解码一致（均 ~80%），`int8_4b` 亦可正常运行。`resnet_bmcv.py` 因需 root 权限访问解码器，运行时需 sudo。
+> 4. CV84X6 模型已于 20261222 用 TPU-MLIR `1.30b0.post20261216` 重新编译（见`scripts/download.sh`中的`models_261222`）；上表 SE13-64 的`resnet_opencv.py`四行为新模型实测值（`imagenet_val_1k`，Python 例程）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
