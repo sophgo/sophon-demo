@@ -244,7 +244,7 @@ python3 tools/eval_ucf.py --gt_path datasets/ground_truth.json --result_json cpp
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
-> 3. CV84X6当前固件codegen不支持FP32；当前工具链编译的INT8模型在CV84X6上推理结果错误（首个Conv3D输出即与FP32参考发散，bm1684x/bm1688均正常），暂不支持INT8，SE13-64仅测试FP16模型；
+> 3. CV84X6当前固件codegen不支持FP32；当前工具链编译的INT8模型在CV84X6上推理结果错误（首个Conv3D输出即与FP32参考发散，bm1684x/bm1688均正常），暂不支持INT8，SE13-64仅测试FP16模型；CV84X6的FP16 BModel已于20261223用TPU-MLIR `1.30b0.post20261216`重新编译，新旧模型在UCF_test_01的534个视频上预测结果一致（top-1准确率0.715）；
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -286,8 +286,8 @@ bmrt_test --bmodel models/BM1684/c3d_fp32_1b.bmodel
 |   SE9-8     | CV186X/c3d_fp16_4b.bmodel          |          65.99  |
 |   SE9-8     | CV186X/c3d_int8_1b.bmodel          |          32.57  |
 |   SE9-8     | CV186X/c3d_int8_4b.bmodel          |          27.78  |
-|   SE13-64   | CV84X6/c3d_fp16_1b.bmodel         |          36.69  |
-|   SE13-64   | CV84X6/c3d_fp16_4b.bmodel         |          29.91  |
+|   SE13-64   | CV84X6/c3d_fp16_1b.bmodel         |          31.34  |
+|   SE13-64   | CV84X6/c3d_fp16_4b.bmodel         |          25.25  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
