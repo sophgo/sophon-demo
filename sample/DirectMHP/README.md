@@ -152,9 +152,9 @@ python3 tools/eval.py --gt_path datasets/coco/coco_style_sampled_val.json --resu
 | SE13-64      | directmhp_opencv.py       | directmhp_fp32_1b.bmodel                 |    0.856 |    8.706 |
 | SE13-64      | directmhp_opencv.py       | directmhp_fp16_1b.bmodel                 |    0.857 |    8.697 |
 | SE13-64      | directmhp_opencv.py       | directmhp_int8_1b.bmodel                 |    0.820 |    9.137 |
-| SE13-64      | directmhp_bmcv.py         | directmhp_fp32_1b.bmodel                 |    0.856 |    8.758 |
-| SE13-64      | directmhp_bmcv.py         | directmhp_fp16_1b.bmodel                 |    0.855 |    8.751 |
-| SE13-64      | directmhp_bmcv.py         | directmhp_int8_1b.bmodel                 |    0.825 |    9.104 |
+| SE13-64      | directmhp_bmcv.py         | directmhp_fp32_1b.bmodel                 |    0.857 |    8.729 |
+| SE13-64      | directmhp_bmcv.py         | directmhp_fp16_1b.bmodel                 |    0.857 |    8.745 |
+| SE13-64      | directmhp_bmcv.py         | directmhp_int8_1b.bmodel                 |    0.821 |    9.118 |
 | SE13-64      | directmhp_bmcv.soc        | directmhp_fp32_1b.bmodel                 |    0.858 |    8.712 |
 | SE13-64      | directmhp_bmcv.soc        | directmhp_fp16_1b.bmodel                 |    0.859 |    8.710 |
 | SE13-64      | directmhp_bmcv.soc        | directmhp_int8_1b.bmodel                 |    0.823 |    9.085 |
@@ -193,7 +193,7 @@ python3 tools/eval.py --gt_path datasets/coco/coco_style_sampled_val.json --resu
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. AP@IoU=0.5:0.95为area=all对应的指标。
-> 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE13系列对应CV84X6，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
+> 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE13系列对应CV84X6，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；CV84X6的BModel已于20261223用TPU-MLIR `1.30b0.post20261216`重新编译，上表中SE13-64的`directmhp_bmcv.py`三行为新模型实测值（FP32/FP16与旧版模型的预测结果相同，INT8的AP相差0.004）；
 
 
 ## 7. 性能测试
@@ -211,9 +211,9 @@ bmrt_test --bmodel models/BM1684X/directmhp_fp32_1b.bmodel
 |   SE7-32    | BM1684X/directmhp_fp32_1b.bmodel     |         84.34     |
 |   SE7-32    | BM1684X/directmhp_fp16_1b.bmodel     |         23.48     |
 |   SE7-32    | BM1684X/directmhp_int8_1b.bmodel     |         12.83     |
-|   SE13-64    | CV84X6/directmhp_fp32_1b.bmodel    |        265.91     |
-|   SE13-64    | CV84X6/directmhp_fp16_1b.bmodel    |         47.91     |
-|   SE13-64    | CV84X6/directmhp_int8_1b.bmodel    |         31.57     |
+|   SE13-64    | CV84X6/directmhp_fp32_1b.bmodel    |        189.24     |
+|   SE13-64    | CV84X6/directmhp_fp16_1b.bmodel    |         32.06     |
+|   SE13-64    | CV84X6/directmhp_int8_1b.bmodel    |         19.91     |
 |   SE9-16    | BM1688/directmhp_fp32_1b.bmodel      |         407.81    |
 |   SE9-16    | BM1688/directmhp_fp16_1b.bmodel      |         107.39    |
 |   SE9-16    | BM1688/directmhp_int8_1b.bmodel      |          24.64    |
@@ -249,9 +249,9 @@ bmrt_test --bmodel models/BM1684X/directmhp_fp32_1b.bmodel
 |   SE13-64    |directmhp_opencv.py|     directmhp_fp32_1b.bmodel      |      35.46      |     103.07      |     265.91      |      5.95       |
 |   SE13-64    |directmhp_opencv.py|     directmhp_fp16_1b.bmodel      |      40.34      |     101.64      |      47.91      |      5.96       |
 |   SE13-64    |directmhp_opencv.py|     directmhp_int8_1b.bmodel      |      30.10      |     102.24      |      31.57      |      6.51       |
-|   SE13-64    | directmhp_bmcv.py |     directmhp_fp32_1b.bmodel      |      8.02       |      8.58       |     265.91      |      5.97       |
-|   SE13-64    | directmhp_bmcv.py |     directmhp_fp16_1b.bmodel      |      6.56       |      8.68       |      47.91      |      5.97       |
-|   SE13-64    | directmhp_bmcv.py |     directmhp_int8_1b.bmodel      |      6.47       |      8.27       |      31.57      |      6.47       |
+|   SE13-64    | directmhp_bmcv.py |     directmhp_fp32_1b.bmodel      |      5.63       |      7.17       |     186.65     |      3.27       |
+|   SE13-64    | directmhp_bmcv.py |     directmhp_fp16_1b.bmodel      |      5.63       |      7.16       |      32.29      |      3.27       |
+|   SE13-64    | directmhp_bmcv.py |     directmhp_int8_1b.bmodel      |      5.66       |      7.16       |      20.50      |      3.58       |
 |   SE9-16    |directmhp_opencv.py|     directmhp_fp32_1b.bmodel      |      54.05      |     134.03      |     430.60      |      7.30       |
 |   SE9-16    |directmhp_opencv.py|     directmhp_fp16_1b.bmodel      |      51.51      |     137.22      |     131.09      |      7.31       |
 |   SE9-16    |directmhp_opencv.py|     directmhp_int8_1b.bmodel      |      47.63      |     138.90      |      47.37      |      8.44       |
