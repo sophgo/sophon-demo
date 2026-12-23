@@ -168,10 +168,10 @@ python3 eval_people.py --test_path ../datasets/china-people-daily-ner-corpus/exa
 | SE7-32       | bert_sail.py     | bert4torch_output_fp16_8b.bmodel    | 0.9191        | 0.9915   |
 | SE7-32       | bert_sail.py     | bert4torch_output_int8_1b.bmodel    | 0.8859        | 0.9906   |
 | SE7-32       | bert_sail.py     | bert4torch_output_int8_8b.bmodel    | 0.8956        | 0.9907   |
-| SE13-64      | bert_sail.py     | bert4torch_output_fp16_1b.bmodel    | 0.9201        | 0.9916   |
-| SE13-64      | bert_sail.py     | bert4torch_output_fp16_8b.bmodel    | 0.9199        | 0.9916   |
-| SE13-64      | bert_sail.py     | bert4torch_output_int8_1b.bmodel    | 0.9035        | 0.9913   |
-| SE13-64      | bert_sail.py     | bert4torch_output_int8_8b.bmodel    | 0.8979        | 0.9912   |
+| SE13-64      | bert_sail.py     | bert4torch_output_fp16_1b.bmodel    | 0.9168        | 0.9914   |
+| SE13-64      | bert_sail.py     | bert4torch_output_fp16_8b.bmodel    | 0.9185        | 0.9916   |
+| SE13-64      | bert_sail.py     | bert4torch_output_int8_1b.bmodel    | 0.9070        | 0.9913   |
+| SE13-64      | bert_sail.py     | bert4torch_output_int8_8b.bmodel    | 0.8982        | 0.9913   |
 | SE13-64      | bert_sail.soc    | bert4torch_output_fp16_1b.bmodel    | 0.9130        | 0.9908   |
 | SE13-64      | bert_sail.soc    | bert4torch_output_fp16_8b.bmodel    | 0.9130        | 0.9908   |
 | SE13-64      | bert_sail.soc    | bert4torch_output_int8_1b.bmodel    | 0.8946        | 0.9904   |
@@ -221,6 +221,7 @@ python3 eval_people.py --test_path ../datasets/china-people-daily-ner-corpus/exa
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
 > 3. SE13系列对应CV84X6。CV84X6当前固件不支持FP32 codegen，仅提供FP16/INT8 BModel；
+>    SE13-64的CV84X6 BModel已于20261222用TPU-MLIR `1.30b0.post20261216`重新编译，上表中`bert_sail.py`的四行为新模型在libsophon 0.4.16上的实测值；
 >    SE13-64的bert_sail.soc基于sophon-sail C++库交叉编译（参考[环境安装手册](../../docs/Environment_Install_Guide.md#42-sophon-sail库源码编译安装)）。C++版使用libtorch_tokenizer，与Python版(bert_sail.py)的tokenizer实现略有差异，故bert_sail.soc精度略低于bert_sail.py。
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -242,10 +243,10 @@ bmrt_test --bmodel models/BM1684/bert4torch_output_fp32_1b.bmodel
 |   SE7-32    | BM1684X/bert4torch_output_fp32_8b.bmodel         | 87.478            |
 |   SE7-32    | BM1684X/bert4torch_output_fp16_8b.bmodel         | 5.726             |
 |   SE7-32    | BM1684X/bert4torch_output_int8_8b.bmodel         | 3.462             |
-|   SE13-64  | CV84X6/bert4torch_output_fp16_1b.bmodel        | 18.14             |
-|   SE13-64  | CV84X6/bert4torch_output_fp16_8b.bmodel        | 14.37             |
-|   SE13-64  | CV84X6/bert4torch_output_int8_1b.bmodel        | 11.71             |
-|   SE13-64  | CV84X6/bert4torch_output_int8_8b.bmodel        | 9.28              |
+|   SE13-64  | CV84X6/bert4torch_output_fp16_1b.bmodel        | 14.09             |
+|   SE13-64  | CV84X6/bert4torch_output_fp16_8b.bmodel        | 10.35             |
+|   SE13-64  | CV84X6/bert4torch_output_int8_1b.bmodel        | 9.24              |
+|   SE13-64  | CV84X6/bert4torch_output_int8_8b.bmodel        | 6.92              |
 |   SE9-16    | BM1688/bert4torch_output_fp32_1b.bmodel          | 269.7             |
 |   SE9-16    | BM1688/bert4torch_output_fp16_1b.bmodel          | 40.0              |
 |   SE9-16    | BM1688/bert4torch_output_int8_1b.bmodel          | 22.7              |
