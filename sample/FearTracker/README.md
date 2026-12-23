@@ -87,7 +87,7 @@ bash scripts/download.sh --all
 精度验证通过对比TPU推理结果与PyTorch参考模型的逐帧跟踪结果来完成。在相同的初始边界框下，比较两者的跟踪轨迹（每帧预测的边界框）。
 
 ### 6.2 测试结果
-在SE13-64（CV84X6）上，使用`fear_tracker.py`对比TPU FP16推理与ONNX参考模型的逐帧跟踪结果（测试视频661帧，初始bbox 163,53,45,174）：
+在SE13-64（CV84X6）上，使用`fear_tracker.py`对比TPU FP16推理与ONNX参考模型的逐帧跟踪结果（测试视频661帧，初始bbox 163,53,45,174）。CV84X6的BModel已于20261223用TPU-MLIR `1.30b0.post20261216`重新编译，新旧模型的逐帧跟踪轨迹完全一致：
 
 | 测试平台 |  测试程序   |           测试模型            | 与ONNX参考平均IoU | IoU>0.5帧占比 | IoU>0.75帧占比 |
 | -------- | ---------- | ----------------------------- | ----------------- | ------------- | -------------- |
@@ -104,7 +104,7 @@ bmrt_test --bmodel models/BM1684X/feartracker_fp32_1b.bmodel
 
 | 测试平台 |                    测试模型                    | calculate time(ms) |
 | -------- | --------------------------------------------- | ------------------ |
-| SE13-64  | CV84X6/feartracker_fp16_1b.bmodel           |        0.82        |
+| SE13-64  | CV84X6/feartracker_fp16_1b.bmodel           |        0.84        |
 
 ### 7.2 程序运行性能
 参考[Python例程](python/README.md)运行程序，并查看统计的推理时间。
@@ -114,7 +114,7 @@ bmrt_test --bmodel models/BM1684X/feartracker_fp32_1b.bmodel
 |    测试平台  |     测试程序      |             测试模型                     |  帧率   | 平均推理时间(ms) |
 | ----------- | ---------------- | --------------------------------------- | ------- | ---------------- |
 |   SE9-16    | fear_tracker.py  | BM1688/feartracker_bm1688_fp16_1b.bmodel|   64    |      15.5        |
-|   SE13-64   | fear_tracker.py  | CV84X6/feartracker_fp16_1b.bmodel     |   99    |      10.1        |
+|   SE13-64   | fear_tracker.py  | CV84X6/feartracker_fp16_1b.bmodel     |   143   |      7.0         |
 
 > **测试说明**：
 > 1. 测试视频：661帧，分辨率 640x360；
