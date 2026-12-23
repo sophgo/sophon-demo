@@ -55,6 +55,11 @@ if [ ! -d $outdir ]; then
     mkdir -p $outdir
 fi
 
+# download.sh 下载的 onnx 包里只有原始的 w600k_r50.onnx，缺少内嵌归一化的版本时自动生成
+if [ ! -f $MODEL_DEF ]; then
+    python3 gen_pre_onnx.py ../models/onnx/w600k_r50.onnx $MODEL_DEF
+fi
+
 # batch_size=1
 gen_mlir 1
 gen_fp16bmodel 1
