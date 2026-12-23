@@ -38,42 +38,40 @@ gen_fp16bmodel()
 
 # CV84X6: tpu.TopK(use_hau=true) 会被 SubnetDivide 强制切进 TPU_DYNAMIC(HAU) 子网，
 # 当前固件跑该路径会挂死 TPU（bmrt_test 卡住、driver wait api timeout）。
-# 这里在 stage-1 产物上把 use_hau 改成 false（走静态多核路径），再手动跑 stage-2 + codegen。
+# 这里在 stage-1 产物上把 use_hau 改成 false（走静态多核路径），再用 TPU-MLIR 自带的
+# mlir_to_model 跑完 stage-2 + codegen（与 model_deploy.py 的后半段相同）。
+# 需要 TPU-MLIR 1.30 及以上版本。
 gen_fp16bmodel_cv84x6()
 {
+    # --not_gen_bmodel: 只做 lowering，保留 *_tpu.mlir 和 *_tpu_weights.npz
     model_deploy.py \
         --mlir groundingdino.mlir \
         --quantize F16 \
         --chip cv84x6 \
-        --tolerance 0.95 0.89 \
-        --model groundingdino_cv84x6_f16.bmodel \
-        --asymmetric_data 0 2>&1 | tail -n 4
+        --tolerance 0.95,0.89 \
+        --not_gen_bmodel \
+        --model groundingdino_cv84x6_f16.bmodel
 
-    # 将 TopK 的 use_hau 置 false（约在 mlir 第 5605 行，loc "/transformer/TopK"）
+    # 将 TopK 的 use_hau 置 false（loc "/transformer/TopK"）
     sed -i 's/\(tpu\.TopK.*\)use_hau = true/\1use_hau = false/' groundingdino_cv84x6_f16_tpu.mlir
 
-    tpuc-opt \
-        groundingdino_cv84x6_f16_tpu.mlir \
-        --mlir-disable-threading \
-        --strip-io-quant="quant_input=False quant_output=False quant_input_list= quant_output_list= quant_output_bf16=False quant_output_int8=False" \
-        --processor-tpu-optimize \
-        --dev-parallel \
-        --weight-reorder \
-        --subnet-divide="dynamic=False" \
-        --op-reorder \
-        --topo-sort \
-        --layer-group="opt=2 group_by_cores=auto compress_mode=none debugger=0 disable_group_overlap=false lgcache=true config_filename= enable_lghash=False lghash_dir=" \
-        --affine-opt \
-        --core-parallel \
-        --after-layergroup-weight-reorder \
-        --address-assign \
-        -o groundingdino_cv84x6_f16_final.mlir
+    python3 - <<'PY'
+from tpu_mlir.python.utils.mlir_shell import mlir_to_model
 
-    tpuc-opt \
-        groundingdino_cv84x6_f16_final.mlir \
-        --mlir-disable-threading \
-        --codegen="model_file=groundingdino_cv84x6_fp16.bmodel embed_debug_info=False model_version=latest bmodel_only=False gdma_check=False rvti=False" \
-        -o /dev/null
+mlir_to_model(
+    tpu_mlir="groundingdino_cv84x6_f16_tpu.mlir",
+    bmodel_path="groundingdino_cv84x6_fp16.bmodel",
+    final_mlir="groundingdino_cv84x6_fp16_final.mlir",
+    dynamic=False,
+    opt=2,
+    group_by_cores="auto",
+    compress_mode="none",
+    model_version="latest",
+    gdma_check=False,
+    layer_group_cache="groundingdino_cv84x6_f16.layer_group_cache.json",
+    command_mem={},
+)
+PY
 
     mv groundingdino_cv84x6_fp16.bmodel $outdir/
 }

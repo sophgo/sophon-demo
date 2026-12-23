@@ -123,7 +123,7 @@ python3 -m dfss --url=open@sophgo.com:sophon-demo/GroundingDINO/tpu_mlir-1.21b0-
 
 > **CV84X6(SE13-64) 编译说明**：  
 > CV84X6 上 `tpu.TopK`(`use_hau=true`，即 HAU 动态子网路径) 会使固件挂死 TPU（bmrt_test 卡住并触发 driver `wait api timeout`）。
-> `gen_fp16bmodel_mlir.sh cv84x6` 已内置规避：先正常跑到 stage-1，再用 `sed` 将 TopK 的 `use_hau` 改为 `false`（走静态多核路径），然后手动执行 stage-2 + codegen。
+> `gen_fp16bmodel_mlir.sh cv84x6` 已内置规避：先用 `--not_gen_bmodel` 只做 stage-1，再用 `sed` 将 TopK 的 `use_hau` 改为 `false`（走静态多核路径），然后调用 TPU-MLIR 的 `mlir_to_model` 完成 stage-2 + codegen（需 TPU-MLIR 1.30 及以上版本）。CV84X6 的 BModel 已于 20261223 用 TPU-MLIR `1.30b0.post20261216` 重新编译。
 > 使用 `--bmodel` 时无需任何额外操作，直接用脚本生成的 `groundingdino_cv84x6_fp16.bmodel` 即可。
 
 ## 5. 例程测试
@@ -145,7 +145,7 @@ bmrt_test --bmodel models/BM1684X/groundingdino_bm1684x_fp16.bmodel
 |    测试平台  |              测试模型                | calculate time(s)         |
 | -----------  | ------------------------------------| --------------------------|
 |   SE7-32    | groundingdino_bm1684x_fp16.bmodel   | 0.285                  |
-|   SE13-64   | groundingdino_cv84x6_fp16.bmodel  | 0.507                  |
+|   SE13-64   | groundingdino_cv84x6_fp16.bmodel  | 0.418                  |
 |   SE9-16    | groundingdino_bm1688_fp16.bmodel    | 0.993                 |
 |   SE9-8    | groundingdino_cv186x_fp16.bmodel    | 1.248                  |
 
@@ -164,7 +164,7 @@ bmrt_test --bmodel models/BM1684X/groundingdino_bm1684x_fp16.bmodel
 | BM1688 SoC  | groundingdino_pil.py | groundingdino_bm1688_fp16.bmodel  | 38.49       | 274.32          | 1072.98         | 12.30             |
 | CV186X SoC  | groundingdino_pil.py | groundingdino_cv186x_fp16.bmodel  | 27.19       | 255.60          | 1299.19         | 9.22             |
 | SRM1-20     | groundingdino_pil.py | groundingdino_bm1684x_fp16.bmodel | 32.09       | 200.05          | 641.01          | 10.22             |
-| SE13-64     | groundingdino_pil.py | groundingdino_cv84x6_fp16.bmodel | 8.33        | 183.45           | 519.68          | 12.77             |
+| SE13-64     | groundingdino_pil.py | groundingdino_cv84x6_fp16.bmodel | 8.33        | 183.45           | 423.13          | 12.77             |
 | BM1684X SoC | groundingdino_sail.soc | groundingdino_bm1684x_fp16.bmodel | 5.81      | 6.06            | 468.55          | 6.12              |
 | BM1688 SoC  | groundingdino_sail.soc | groundingdino_bm1688_fp16.bmodel  | 8.61      | 11.26           | 1295.12         | 8.61              |
 | CV186X SoC  | groundingdino_sail.soc | groundingdino_cv186x_fp16.bmodel  | 8.68      | 11.04           | 1364.86         | 8.61              |
