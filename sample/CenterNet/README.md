@@ -102,7 +102,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP32 BModel的脚本，请注意修改`gen_fp32bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684/BM1684X/BM1688**），如：
 
 ```bash
-./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/bm1684x2
+./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684`等文件夹下生成`centernet_fp32_1b.bmodel`文件，即转换好的FP32 BModel。
@@ -112,22 +112,22 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP16 BModel的脚本，请注意修改`gen_fp16bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/BM1688**），如：
 
 ```bash
-./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/bm1684x2
+./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv84x6
 ```
 
-​执行上述命令会在`models/BM1684X/`等文件夹下生成`centernet_fp16_1b.bmodel`文件，即转换好的FP16 BModel。指定`bm1684x2`时产物输出到`models/CV84X6/`。
+​执行上述命令会在`models/BM1684X/`等文件夹下生成`centernet_fp16_1b.bmodel`文件，即转换好的FP16 BModel。指定`cv84x6`时产物输出到`models/CV84X6/`。
 
-> 注：CV84X6（cv184x SoC）编译命令为 `--chip bm1684x2`，FP16/INT8 可用。
+> 注：CV84X6 SoC 编译命令为 `--chip cv84x6`（TPU-MLIR 1.30 及以上版本不再支持旧名称`bm1684x2`），FP16/INT8 可用。
 
 - 生成INT8 BModel
 
 ​本例程在`scripts`目录下提供了量化INT8 BModel的脚本，请注意修改`gen_int8bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，在执行时输入BModel的目标平台（**支持BM1684/BM1684X/BM1688**），如：
 
 ```shell
-./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/bm1684x2
+./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv84x6
 ```
 
-​上述脚本会在`models/BM1684`等文件夹下生成`centernet_int8_1b.bmodel`等文件，即转换好的INT8 BModel。指定`bm1684x2`时产物输出到`models/CV84X6/`。
+​上述脚本会在`models/BM1684`等文件夹下生成`centernet_int8_1b.bmodel`等文件，即转换好的INT8 BModel。指定`cv84x6`时产物输出到`models/CV84X6/`。
 
 **注：int8模型有提供qtable，即保留精度不量化的层，一般指定centernet的最后几层，包括relu、conv等，详情可参考`models/onnx/dlav0_qtable`中内容，按照实际模型结构的层名添加。**
 
@@ -195,7 +195,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 3. bmcv的精度略低于其他，主要是预处理的一些方法与源码有差异；
 > 4. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 5. BM1688 num_core=2的模型与num_core=1的模型精度基本一致；
-> 6. CV84X6 TPU 架构与 BM1684X 一致，FP16/INT8 精度与 SE7-32 相同；CenterNet (DLAV0) 为纯卷积网络，CV84X6 上 FP32 亦可编译运行。
+> 6. CV84X6 TPU 架构与 BM1684X 一致，FP16/INT8 精度与 SE7-32 相同；CenterNet (DLAV0) 为纯卷积网络，CV84X6 上 FP32 亦可编译运行。CV84X6 的 BModel 已于 20261223 用 TPU-MLIR `1.30b0.post20261216` 重新编译，新版与旧版模型在 coco val2017_1000 上的检测结果一致（FP32/FP16 相同，INT8 的 AP 相差不超过 0.001）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -224,10 +224,10 @@ bmrt_test --bmodel models/BM1684/centernet_fp32_1b.bmodel
 |   SE9-16     | BM1688/centernet_fp16_1b_2core.bmodel  | 32.9              |
 |   SE9-16     | BM1688/centernet_int8_1b_2core.bmodel  | 15.1              |
 |   SE9-16     | BM1688/centernet_int8_4b_2core.bmodel  | 11.5              |
-|   SE13-64    | CV84X6/centernet_fp32_1b.bmodel        | 199.39            |
-|   SE13-64    | CV84X6/centernet_fp16_1b.bmodel        | 13.72             |
-|   SE13-64    | CV84X6/centernet_int8_1b.bmodel        | 8.26              |
-|   SE13-64    | CV84X6/centernet_int8_4b.bmodel        | 7.80              |
+|   SE13-64    | CV84X6/centernet_fp32_1b.bmodel        | 142.13            |
+|   SE13-64    | CV84X6/centernet_fp16_1b.bmodel        | 10.22             |
+|   SE13-64    | CV84X6/centernet_int8_1b.bmodel        | 6.25              |
+|   SE13-64    | CV84X6/centernet_int8_4b.bmodel        | 5.68              |
 
 > **测试说明**：
 > 1. 性能测试结果具有一定的波动性；
