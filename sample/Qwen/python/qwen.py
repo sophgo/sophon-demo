@@ -81,6 +81,10 @@ class Qwen:
         print("dynamic: ", self.is_dynamic)
         self.token_length = 0
         _, self.SEQLEN, self.HIDDEN_SIZE = self.tensors["block_0"]["input"][0].shape()
+        # Context length of the decode graphs (width of the decode attention mask
+        # minus the current token). It equals SEQLEN unless the bmodel is compiled
+        # with a --max_input_length smaller than the sequence length.
+        self.CTX_LEN = self.tensors["block_cache_0"]["input"][2].shape()[-1] - 1
         _, _, self.ATTEN_HEAD, self.ATTEN_DIM = self.tensors["block_cache_0"]["input"][3].shape()
         self.NUM_LAYERS = sum(1 for item in self.graph_names if item.startswith("block_cache_"))
         self.tokens = []
@@ -128,6 +132,15 @@ class Qwen:
                 for i in range(len(self.dev_ids)):
                     self.past_k[j][i] = self.tensors[self.name_blocks_cache[j]]["input"][5 * i + 3]
                     self.past_v[j][i] = self.tensors[self.name_blocks_cache[j]]["input"][5 * i + 4]
+
+        # Zero the KV cache once after loading. When the bmodel is compiled with a
+        # --max_input_length smaller than the sequence length, prefill only writes the
+        # first max_input_length slots; the remaining slots hold uninitialised device
+        # memory, and masked positions with non-finite values still corrupt attention.
+        for j in range(self.NUM_LAYERS):
+            for i in range(len(self.dev_ids)):
+                self.past_k[j][i].zeros()
+                self.past_v[j][i].zeros()
     
 
         if self.name_embed in self.tensors:
@@ -312,8 +325,8 @@ class Qwen:
     def forward_next(self):
         self.token_length += 1
         position_id = np.array(self.token_length - 1, self.type_convert(self.tensors[self.name_blocks_cache[0]]["input"][1].dtype()))
-        attention_mask = np.zeros(self.SEQLEN+1, self.type_convert(self.tensors[self.name_blocks_cache[0]]["input"][2].dtype()))
-        for i in range(self.token_length - 1, self.SEQLEN):
+        attention_mask = np.zeros(self.CTX_LEN+1, self.type_convert(self.tensors[self.name_blocks_cache[0]]["input"][2].dtype()))
+        for i in range(self.token_length - 1, self.CTX_LEN):
             attention_mask[i] = self.ATTENTION_MASK
 
         # embedding_cache
