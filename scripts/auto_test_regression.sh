@@ -80,6 +80,9 @@ function test_sample(){
         if [ "$res" != '' ]; then
             rm -r `find -name results`
         fi
+        if [ -d ./sample/$1/board-results ]; then
+            rm -r ./sample/$1/board-results
+        fi
         rm -r ./sample/$1/datasets
         rm -r ./sample/$1/models
     fi
@@ -145,6 +148,7 @@ then
   test_sample YOLOv5
   test_sample YOLOv5_opt
   test_sample YOLOv8_det
+  test_sample WeVisOne-VL
 fi
 
 popd

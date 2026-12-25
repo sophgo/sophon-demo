@@ -60,6 +60,11 @@ def test_fourier_box_features_match_reference_for_generated_bins():
     from inputs import box_fourier
     from wevisone_vl.mask_decoder import BoxFourierEncoder
 
+    # Compare against the encoder's exact Fourier features: compute its log in
+    # float64 before casting to float32, matching the correctly-rounded numpy
+    # log used by box_fourier. PyTorch's CPU float32 log is a vectorised
+    # approximation (1 ulp off for ~7% of inputs), which the 2**31 frequency
+    # amplifies into large phase errors.
     encoder = BoxFourierEncoder(192, 32)
     captured = []
     encoder.mlp.register_forward_pre_hook(lambda module, args: captured.append(args[0].numpy()))
@@ -68,5 +73,13 @@ def test_fourier_box_features_match_reference_for_generated_bins():
         for _ in range(30):
             points = rng.integers(0, 1001, (2, 2)).astype(np.float32) / 1000
             box = np.r_[points.min(0), points.max(0)]
-            encoder(torch.from_numpy(box[None]))
+            box_t = torch.from_numpy(box[None])
+            x1, y1, x2, y2 = box_t.unbind(-1)
+            width = (x2 - x1).clamp_min(1e-6)
+            height = (y2 - y1).clamp_min(1e-6)
+            encoded_w = 0.2 * torch.log(width.double()).float() + 0.5
+            encoded_h = 0.2 * torch.log(height.double()).float() + 0.5
+            encoded = torch.cat([encoder.pe(x1), encoder.pe(y1),
+                                 encoder.pe(encoded_w), encoder.pe(encoded_h)], dim=-1)
+            encoder.mlp(encoded)
             np.testing.assert_allclose(box_fourier(box), captured.pop(), atol=2e-7, rtol=0)

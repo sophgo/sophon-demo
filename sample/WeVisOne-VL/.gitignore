@@ -3,6 +3,7 @@
 /models/
 /datasets/
 /python/config/
+/python/config_2b/
 /python/wevisone_vl/
 /python/*.so
 /wheels/

@@ -7,7 +7,7 @@
 #
 #===----------------------------------------------------------------------===#
 
-"""Generate, run, or score the isolated decoder fixture without a 4B language model."""
+"""Generate, run, or score the isolated decoder fixture without a language model."""
 
 import argparse
 import json
@@ -28,13 +28,16 @@ def reference(args):
     from wevisone_vl.mask_decoder import WeVisOneMaskDecoder
 
     side = torch.load(args.weights / "mask_decoder.pt", map_location="cpu", weights_only=True)
-    model = WeVisOneMaskDecoder([1024] * 4, 2560, Qwen3VLSegConfig.from_dict(side["cfg"])).eval()
+    llm_dim = int(side["state_dict"]["query_builder.content_proj.weight"].shape[1])
+    model = WeVisOneMaskDecoder([1024] * 4, llm_dim,
+                                Qwen3VLSegConfig.from_dict(side["cfg"])).eval()
     model.load_state_dict(side["state_dict"], strict=True)
-    rgb = Image.open(args.image).convert("RGB").resize((1024, 1024), Image.Resampling.BICUBIC)
+    resample = getattr(Image, "Resampling", Image).BICUBIC
+    rgb = Image.open(args.image).convert("RGB").resize((1024, 1024), resample)
     rgb = torch.from_numpy(np.array(rgb)).permute(2, 0, 1)[None].float() / 255
     rng = torch.Generator().manual_seed(3248)
     levels = [torch.randn(256, 1024, generator=rng) for _ in range(4)]
-    state = torch.randn(1, 2560, generator=rng)
+    state = torch.randn(1, llm_dim, generator=rng)
     box = torch.tensor([[0.1, 0.2, 0.7, 0.8]])
     encoded = []
     model.query_builder.box_position.mlp.register_forward_pre_hook(

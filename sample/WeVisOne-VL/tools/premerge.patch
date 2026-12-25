@@ -1,32 +1,79 @@
-# Copyright (C) 2025 OEM Technologies Inc.  All rights reserved.
-# TPU-MLIR is licensed under the 2-Clause BSD License except for third-party components.
-# Copyright (C) 2026 Sophgo Technologies Inc. All rights reserved.
-# SOPHON-DEMO is licensed under the 2-Clause BSD License except for third-party components.
---- a/llm/Qwen3VLConverter.py
-+++ b/llm/Qwen3VLConverter.py
-@@ -372 +372 @@
--            [out_shape] * out_num,
-+            [out_shape] * out_num + [[patches, self.embed_dim]] * out_num,
-@@ -599,0 +600 @@
-+        raw_levels = deepstack_list + [new_op]
-@@ -608 +609 @@
--        vit_mlir.create_return_op(ret_ops)
-+        vit_mlir.create_return_op(ret_ops + raw_levels)
---- a/llm/LlmConverter.py
-+++ b/llm/LlmConverter.py
-@@ -94 +94 @@
+diff -ruN a/llm/LlmConverter.py b/llm/LlmConverter.py
+--- a/llm/LlmConverter.py	2026-12-17 15:19:08.000000000 +0800
++++ b/llm/LlmConverter.py	2026-12-17 15:23:17.629253712 +0800
+@@ -123,7 +123,7 @@
+         self.again = args.again
+         self.cos, self.sin = self.rotary_embedding()
+         cpu_count = os.cpu_count()
 -        self.max_workers = max(cpu_count, 4)
 +        self.max_workers = min(cpu_count, int(os.environ.get("WEVIS_COMPILE_JOBS", "4")))
-@@ -296 +296 @@
+ 
+         # get file path
+         self.out_dir = os.path.abspath(args.out_dir)
+@@ -406,7 +406,7 @@
+             f'--mlir {name}.mlir',
+             f'--chip {self.chip}',
+             f'--model {name}.bmodel',
 -            f'--addr_mode {addr_mode}',
-+            '--addr_mode basic',  # BM1684X2 host I/O on libsophon 0.4.16.
-@@ -738,0 +739 @@
++            '--addr_mode basic',  # host I/O on libsophon < 0.5 for the sample BMRT binding.
+         ]
+         if multi_device:
+             deploy_args.append(f'--num_core {self.num_core}')
+@@ -894,8 +894,7 @@
+         else:
+             lmhead_data = self.model.read(lmhead_path)
+         lmhead_weights = {lmhead_path: lmhead_data}
+-        if self.num_device > 1 and self.model.is_exist(norm + ".weight"):
+-            self.set_common_weight(norm, lmhead_weights, self.rmsnorm_type)
 +        self.set_common_weight(norm, lmhead_weights, self.rmsnorm_type)
-@@ -841,3 +842 @@
+         lmhead_npz = "lm_head_top_weights.npz"
+         np.savez(lmhead_npz, **lmhead_weights)
+ 
+@@ -998,8 +997,7 @@
+                                           const_val=self.dim_model_base / self.hidden_size,
+                                           loc=self.get_loc(lmhead + ".scale", lmhead_mlir),
+                                           ip=lmhead_mlir.insert_point).output
 -            if self.num_device > 1:
--                weight_op = lmhead_mlir.create_weight_op(norm_path, [1, self.hidden_size])
 -                input_op = self.rms_norm(lmhead_mlir, input_op, norm)
 +            input_op = self.rms_norm(lmhead_mlir, input_op, norm)
-@@ -1940 +1939 @@
+ 
+             # weight stays [vocab, H] as the left operand so its memory layout is
+             # identical to the embedding table (tied weights are deduplicated by
+@@ -2197,7 +2195,7 @@
+             pre_mlp_ln = TOP_PATH + self.model_info.weights[LlmList.PRE_MLP_LN]
+             post_mlp_ln = TOP_PATH + self.model_info.weights[LlmList.POST_MLP_LN]
+         norm = self.model_info.weights[LlmList.NORM]
 -        do_norm = self.num_device < 2 and idx == self.num_layers - 1
 +        do_norm = False  # WeVisOne consumes the raw final state before LM-head normalization.
+         rotary_cos = "rotary_cos"
+         rotary_sin = "rotary_sin"
+ 
+diff -ruN a/llm/Qwen3VLConverter.py b/llm/Qwen3VLConverter.py
+--- a/llm/Qwen3VLConverter.py	2026-12-17 15:19:08.000000000 +0800
++++ b/llm/Qwen3VLConverter.py	2026-12-17 15:23:17.628253712 +0800
+@@ -369,7 +369,7 @@
+ 
+         vit_mlir = MLIRImporter(
+             input_shapes,
+-            [out_shape] * out_num,
++            [out_shape] * out_num + [[patches, self.embed_dim]] * out_num,
+             "vit",  # all vit use the same name
+             self.platform,
+             input_types,
+@@ -597,6 +597,7 @@
+                                  [in_dim, self.hidden_size])
+             return new_op
+ 
++        raw_levels = deepstack_list + [new_op]
+         ret_ops = []
+         new_op = patch_merger(new_op, linear_fc1, linear_fc2, merger_norm, False)
+         ret_ops.append(new_op)
+@@ -605,7 +606,7 @@
+                                    deepstack_fc2_list[idx], deepstack_norm_list[idx], True)
+             ret_ops.append(deep_op)
+ 
+-        vit_mlir.create_return_op(ret_ops)
++        vit_mlir.create_return_op(ret_ops + raw_levels)
+         self.save_mlir_module(vit_mlir, name)
+ 
+     def gen_add_mlir(self):

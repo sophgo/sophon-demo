@@ -2,55 +2,98 @@
 
 ## 环境与原始模型
 
-向设备供应商或算能技术支持索取 **CV84X6 / BM1684X2** 的 SDK 和配套 x86 编译镜像，申请时注明下列标签和镜像摘要。板端运行成品只需 libsophon 运行库和开发包。[算能开发者资料中心](https://developer.sophgo.com/site/index/material/all/all.html)
+编译和精度复核需要 x86 Linux 宿主机上的 **TPU-MLIR v1.31** 环境：以 `sophgo/tpuc_dev:v3.4` 为基础镜像，安装 `tpu_mlir-1.31-py3-none-any.whl`（版本 `1.31-20261130`）和 PyTorch 2.6.0+cpu。注意基础镜像自带 PyTorch 2.1.0+cpu，安装 `tpu_mlir` wheel 不会升级它，而 `tools/export_decoder.py` 需要 torch 2.6 的 `torch.onnx.export(..., dynamo=...)` 与 `torch.backends.mha`。建议先构建本地镜像：
 
-宿主实测为 x86-64 Linux、Docker 29.10.1、Python 3.14.10 和 Pillow 13.0.0，下载脚本还使用 Bash、curl 和 sha256sum。编译镜像为设备 SDK 配套的 `tpu-mlir:1.30.2-38`，镜像 ID 为 `sha256:c0557edd68801aa3eb63ff0200475f4f9079e8f16017f684b533f6812bb201d9`。编译器版本为 `v1.30.2-20260831`，容器含 PyTorch 2.11.0+cpu、Transformers 5.6.2、ONNX 1.14.1。编译器脚本校验它所使用的两个源文件的 SHA256。已安装 Docker 的宿主可用 `docker load -i <SDK 提供的镜像 tar>` 导入镜像。
+```bash
+docker run -d --name wevis-mlir-build sophgo/tpuc_dev:v3.4 sleep infinity
+docker exec wevis-mlir-build bash -lc '
+  python3 -m pip install https://github.com/sophgo/tpu-mlir/releases/download/v1.31/tpu_mlir-1.31-py3-none-any.whl &&
+  python3 -m pip install --index-url https://download.pytorch.org/whl/cpu \
+    torch==2.6.0+cpu torchvision==0.21.0+cpu torchaudio==2.6.0+cpu
+'
+docker commit wevis-mlir-build wevis-mlir:1.31
+docker rm wevis-mlir-build
+```
 
-在例程根目录执行以下命令。宿主先用 Python 3 安装 Pillow（本次使用 13.0.0）。将构建工作目录设在有足够空间的任务盘上，完整原始权重约 9.7 GB，编译还会生成临时权重。
+构建后的镜像含 PyTorch 2.6.0+cpu、Transformers 5.6.2、ONNX 1.14.1、Pillow 10.0.0、pytest 8.3.5。板端运行成品只需 libsophon 运行库和开发包。[算能开发者资料中心](https://developer.sophgo.com/site/index/material/all/all.html)
+
+宿主需具备 Bash、Python 3、curl、sha256sum 和 Pillow ≥ 9.1（下载脚本 `scripts/download.sh` 通过 `scripts/prepare_image.py` 生成测试图）。将构建工作目录设在有足够空间的任务盘上，原始权重 4B 约 9.7 GB、2B 约 5 GB，编译还会生成临时权重。
 
 ```bash
 export SAMPLE="$PWD"
 export WORK="${WEVIS_WORK:-$PWD/build}"
-export IMG=tpu-mlir:1.30.2-38
+export IMG=wevis-mlir:1.31
 mkdir -p "$WORK"
-docker image inspect "$IMG" --format '{{.Id}}'
-bash scripts/download.sh "$WORK"
+bash scripts/download.sh "$WORK"        # 4B 权重；2B 权重用：bash scripts/download.sh "$WORK" 2b
 ```
 
-`scripts/weights.sha256` 逐项校验主干、像素解码器、分词器和配置。下载脚本还校验源码包和原图。也可用 `WEVIS_MODEL_URL` 为最大的 `model.safetensors` 指定镜像；脚本仍校验官方 SHA256。原始主干大小为 9,661,250,408 字节，SHA256 为 `002c3ac0783af7c86dc28b282c84dd4bcd0c29dcb3b5e0d584492fe3212acb4a`。魔搭 WeChat-Vision 镜像在 revision `33c60b70dd52641631f9fa6894e2640bdd772fa7` 列出的文件长度和 SHA256 与官方相同。测试图来自官方 `demo/examples/images/parasol.jpg`，解码后用 bicubic 缩放到 256 × 256。两端输入的 RGB 像素 SHA256 应均为 `cd655ba62984ce224332c08d1803e1c1665a8881f335a0672b838404cbc3ee22`。许可见[上游代码](../licenses/WeVisOne-VL.txt)和[权重](../licenses/WeVisOne-VL-weights.txt)。
+`scripts/weights.sha256` 逐项校验主干、像素解码器、分词器和配置。下载脚本还校验源码包和原图。也可用 `WEVIS_MODEL_URL` 为最大的 `model.safetensors` 指定镜像；脚本仍校验官方 SHA256。原始 4B 主干大小为 9,661,250,408 字节，SHA256 为 `002c3ac0783af7c86dc28b282c84dd4bcd0c29dcb3b5e0d584492fe3212acb4a`。魔搭 WeChat-Vision 镜像在 revision `33c60b70dd52641631f9fa6894e2640bdd772fa7` 列出的文件长度与 SHA256 与官方相同；2B 权重见 `tencent/WeVisOne-VL-2B`（`bash scripts/download.sh "$WORK" 2b`，见下）。测试图来自官方 `demo/examples/images/parasol.jpg`，解码后用 bicubic 缩放到 256 × 256。两端输入的 RGB 像素 SHA256 应均为 `cd655ba62984ce224332c08d1803e1c1665a8881f335a0672b838404cbc3ee22`。许可见[上游代码](../licenses/WeVisOne-VL.txt)、[4B 权重](../licenses/WeVisOne-VL-weights.txt)和[2B 权重](../licenses/WeVisOne-VL-2B-weights.txt)。
 
 ## 生成 BModel
 
-实测构建把中间文件放在容器 tmpfs 中，上限 72 GiB。最终 BModel、分词配置和校验清单写入宿主的 `$WORK/compiled`。使用磁盘作临时空间时可省略 `--tmpfs` 参数。
+在例程根目录的 TPU-MLIR v1.31 环境内执行。可把仓库和 `$WORK` 挂载进容器（例如 `docker run --rm -v "$SAMPLE:/sample:ro" -v "$WORK:/task" -w /task "$IMG" bash`，进入后 `SAMPLE=/sample`、`WORK=/task`；若仓库与 `$WORK` 都在 `/home` 下，也可直接 `-v /home:/home` 沿用在宿主机上的路径），或直接在宿主机已安装 TPU-MLIR v1.31 的环境中运行。`compile_backbone.py` 会把安装目录下的 `tpu_mlir/python/llm` 复制到临时目录，应用本样例的 `tools/premerge.patch`（ViT 返回 merger 前特征、最终 RMSNorm 移到 lm_head 前、adapter 使用 basic 地址模式），然后调用 `llm_convert.py` 编译。
 
 ```bash
-mkdir -p "$WORK/compiled/backbone/weights_w4bf16_seq256_bm1684x2_4core_static"
-docker run --rm -v "$SAMPLE:/sample:ro" -v "$WORK:/task" -w /task \
-  --tmpfs /task/compiled/backbone/weights_w4bf16_seq256_bm1684x2_4core_static:rw,size=72g \
-  -e WEVIS_COMPILE_JOBS=4 -e OMP_NUM_THREADS=4 "$IMG" bash -lc '
-  set -e
-  export PYTHONPATH=/task/WeVisOne-VL-80ecbdddb9526727c312f2c837d97e0ddf04e01f:$PYTHONPATH
-  WEVIS_WORK=/task bash /sample/scripts/auto_test.sh -m compile_mlir -t BM1684X2
-'
+# 在 TPU-MLIR 环境内执行；SAMPLE 指向 sample/WeVisOne-VL
+cd "$SAMPLE"
+export PYTHONPATH="$WORK/WeVisOne-VL-80ecbdddb9526727c312f2c837d97e0ddf04e01f:$PYTHONPATH"
+WEVIS_COMPILE_JOBS=8 python3 scripts/compile_backbone.py "$WORK/weights" "$WORK/compiled/backbone" \
+  --chip cv84x6 --quantize w4bf16 --num-core 4 --q-group-size 64
+bash scripts/gen_decoder.sh "$WORK/weights" "$WORK/compiled/mask" cv84x6
 ```
 
-主干以 `-q w4bf16 -g 64 --num_core 4` 编译。该配置对语言 Transformer 块采用 W4BF16，编译器为视觉编码器和 LM head 生成 BF16 子图。例程增加四个 merger 前的视觉输出，并把最终 RMSNorm 移到 LM head，以便取得 `<OBJ>` 的原始状态。主干使用 `basic` 地址模式。板端抠图时，原生绑定将主干和解码器载入同一个 BMRT 上下文。像素解码器为 F16 单核，接口保持 FP32。每次接收 RGB `[1,3,1024,1024]`、四组 `[256,1024]`、隐状态 `[1,2560]`、归一化 xyxy 框 `[1,4]` 及框的 256 维傅里叶编码。框编码在主机以 FP32 求值，最高频率为 2³¹。导出器保留可变形注意力中单查询采样轴的语义。
+`export PYTHONPATH` 用于让 `gen_decoder.sh` 调用的 `tools/export_decoder.py` 导入腾讯 `wevisone_vl` 源码（编译容器默认未安装该包）。
 
-| 贡献指南项目 | 已核对的工具或实测行为 |
+或通过 `auto_test.sh` 的 `compile_mlir` 模式一步完成（芯片由 `-t` 指定，2B 加 `-n 2b` 并指定权重目录 `WEVIS_WEIGHTS_DIR`）：
+
+```bash
+WEVIS_WORK="$WORK" bash scripts/auto_test.sh -m compile_mlir -t CV84X6
+# 例：BM1688 2B
+WEVIS_WORK="$WORK" WEVIS_WEIGHTS_DIR=weights_2b bash scripts/auto_test.sh -m compile_mlir -t BM1688 -n 2b
+```
+
+### 各平台编译参数
+
+| 平台 | 主干 `--chip` / `--num-core` | 主干量化 | 产出 bmodel 关键参数 | 像素解码器 |
+| --- | --- | --- | --- | --- |
+| CV84X6 (BM1684X2) | `cv84x6` / 4 | W4BF16 `-g 64` | `-s 256 --max_pixels 256,256` | F16（`--chip cv84x6`） |
+| BM1684X (SE7) | `bm1684x` / 1 | W4BF16 `-g 64` | 同上 | **BF16**（F16 解码器在该芯片输出 NaN） |
+| BM1688 (SE9-16) 4B | `bm1688` / 2 | W4BF16 `-g 64` | 同上 | F16（`--chip bm1688`，`gen_decoder.sh` 自动加 `--opt 1`） |
+| BM1688 2B | `bm1688` / 2 | W4BF16 **`-g 32`** | 同上 | F16（`--chip bm1688`，`gen_decoder.sh` 自动加 `--opt 1`） |
+| CV186X (SE9-8) 2B | `cv186x` / 1 | W4BF16 **`-g 32`** + **`--embedding-disk`** | 同上；`config/embedding.bin` 随 bmodel 一起分发 | F16（`--chip cv186x`，`gen_decoder.sh` 自动加 `--opt 1`） |
+
+说明：
+
+- 2B 模型必须使用 `-g 32`（`-g 64` 在 matting 任务中不会输出 `<OBJ>`）；2B 解码器的 `<OBJ>` 投影输入维度为 2048，`export_decoder.py` 从 `mask_decoder.pt` 的权重形状自动推导（4B 为 2560）。
+- CV186X 的 4B 主干（1core W4BF16，device mem 4.47 GB）超出 SE9-8 的 4 GB DDR，无法加载；仅支持 2B 且需 `--embedding-disk`（主干 device mem 2.29 GB）。板端需 `--sequential` 顺序加载主干与解码器。
+- 主干以 `basic` 地址模式编译（`premerge.patch` 固定）；像素解码器用 `model_transform.py` + `model_deploy.py` 常规流程编译，板端由 BMRT 原生绑定执行。
+- `compile_backbone.py` 的 `fp16_weights` 仅在 `--quantize f16` 时需要（把 BF16 权重转换为 FP16）。`--quantize w4bf16` 直接使用原始 BF16 权重。
+
+### 像素解码器接口
+
+像素解码器为单实例图，接口保持 FP32。每次接收 RGB `[1,3,1024,1024]`、四组 `[256,1024]`、隐状态 `[1,2560]`（2B 为 `[1,2048]`）、归一化 xyxy 框 `[1,4]` 及框的 256 维傅里叶编码。框编码在主机以 FP32 求值，最高频率为 2³¹。导出器保留可变形注意力中单查询采样轴的语义。
+
+| 已核对的工具或实测行为 | 说明 |
 | --- | --- |
-| FP32 | 原始 BF16 主干运行 `--quantize f32` 时报 `Quantize f32 mismatch with model dtype :torch.bfloat16`。纯 FP32 像素解码器在 BM1684X2 后端报 `mm1 removed, use mm2 instead`。 |
-| FP16 | `--quantize f16` 会生成临时 FP16 权重。小型同结构模型已编译；真实像素解码器已编译、上板。 |
-| INT8 | 当前 `llm_convert.py -q int8` 报 `invalid choice: 'int8'`。其 `w8bf16` 选项量化权重，激活为 BF16。 |
+| 工具链版本 | `compile_backbone.py` 不再对 converter 源码做 SHA256 硬校验，要求 TPU-MLIR **v1.31**（`Qwen3VLConverter.py` / `LlmConverter.py` 的 `tools/premerge.patch` 按 1.31 源码编写）；旧版 1.30.2 需使用旧 patch。 |
+| 芯片参数 | v1.31 的 `llm_convert.py -c` 已改为 `bm1684x` / `bm1688` / `cv186x` / `cv84x6`（旧名 `bm1684x2` 由 `normalize_chip` 兼容，但命令行 `choices` 不再接受）。 |
+| FP32 | 原始 BF16 主干运行 `--quantize f32` 时报 `Quantize f32 mismatch with model dtype :torch.bfloat16`。纯 FP32 像素解码器在部分后端报 `mm1 removed, use mm2 instead`。 |
+| FP16 | `--quantize f16` 会生成临时 FP16 权重；像素解码器 F16 在 BM1684X 上输出 NaN（用 BF16 代替）。 |
+| INT8 | `llm_convert.py -q int8` 不支持；`w8bf16` 在 2B 上输出异常（全 0 token）。 |
 | Batch 4 | 同结构小模型用 `-b 4` 生成 `block_0` 时，`tpuc-opt --shape-infer` 报 `Shape Verify failed` 并退出 SIGABRT。 |
-| 推理接口 | Python 负责预处理、KV 缓存、生成、后处理。C++17 绑定通过 libsophon BMRT 执行图。当前提供一个 Python 命令行入口。 |
+| 推理接口 | Python 负责预处理、KV 缓存、生成、后处理。C++17 绑定通过 libsophon BMRT 执行图。 |
 
-本次验收产物的字节数及 SHA-256 如下。构建工具写入生成时间，重编译时请用该次生成的 `compiled/SHA256SUMS` 校验板端副本。
+### 验收产物
 
-| 产物 | 字节 | SHA-256 |
-| --- | ---: | --- |
-| 主干（77 个网络，36 个预填充块、36 个缓存解码块） | 4,451,246,080 | `2de1f8441953c0b772862f1a3adeefef1a7cd289b8a39cd8e7f8a77318c9e26f` |
-| 单实例像素解码器 | 45,031,424 | `6194b6a1cbe59450eea93cd099048a705fd1486cc72817a8753087c71a120a94` |
+本次编译产物的字节数及 SHA-256（见 `scripts/bmodels.sha256` 与 DFSS `/open/sophon-demo/WeVisOne-VL/MANIFEST.sha256`；构建工具写入生成时间，重编译时请用该次生成的 `compiled/SHA256SUMS` 校验板端副本）：
 
+| 平台 | 产物 | 字节 | SHA-256 |
+| --- | --- | ---: | --- |
+| CV84X6 | 主干 + 解码器 | 4,451,246,080 / 45,031,424 | `2de1f844…` / `6194b6a1…` |
+| BM1684X | 主干 + BF16 解码器 | 4,392,275,968 / 35,131,392 | `795523ff…` / `8f127a94…` |
+| BM1688 | 4B 主干 + F16 解码器 | 4,396,191,744 / 42,651,648 | `434d9ad6…` / `93d815ee…` |
+| BM1688 | 2B 主干 + F16 解码器 | 2,914,258,944 / 42,450,944 | `883b26e8…` / `bfdf7c00…` |
+| CV186X | 2B 主干（embdisk）+ F16 解码器 | 2,288,525,312 / 42,450,944 | `07adf260…` / `debc6a08…` |
 
 若要用自行编译的模型运行 Python 例程，将 `$WORK/compiled/` 传到板端。在已安装成品配套配置和提示词的例程根目录，显式选择新模型。
 

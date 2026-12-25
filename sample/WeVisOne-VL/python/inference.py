@@ -20,6 +20,11 @@ import numpy as np
 from PIL import Image
 
 
+def load_processor_for(config):
+    from inputs import load_processor
+    return load_processor(config)
+
+
 def parse_boxes(text, dense):
     """Read normalized xyxy bins, rejecting malformed object-to-box alignment."""
     boxes = []
@@ -87,20 +92,43 @@ class Backbone(Graphs):
         super().__init__(path, device)
         model_config = json.loads((config / "config.json").read_text(encoding="utf-8"))
         self.layers = model_config["text_config"]["num_hidden_layers"]
+        self.has_embedding = self.net_exists("embedding")
+        self._emb = None
+        if self.has_embedding:
+            self.prefill_len = self.model.inputs("embedding")[0][0][1]
+        else:
+            # --embedding_disk bmodels have no embedding net: gather rows from
+            # config/embedding.bin ([vocab, hidden] raw BF16) on the CPU.
+            vocab = model_config["text_config"]["vocab_size"]
+            hidden = model_config["text_config"]["hidden_size"]
+            self._emb = np.memmap(str(config / "embedding.bin"), dtype=np.uint16,
+                                  mode="r").reshape(vocab, hidden)
+            self.prefill_len = self.model.inputs("block_0")[0][0][1]
+
+    def net_exists(self, name):
+        try:
+            self.model.inputs(name)
+            return True
+        except Exception:
+            return False
 
     def prefill(self, ids, pixels):
-        """Run one vision pass and prefill all 36 transformer blocks."""
+        """Run one vision pass and prefill all transformer blocks."""
         from inputs import rope_positions, vision_positions
         self.length = ids.size
         self.capacity = self.model.inputs("block_cache_0")[3][0][1]
         if self.length >= self.capacity:
             raise ValueError("prompt exceeds compiled KV capacity")
         self.keys, self.values = [], []
-        prefill_len = self.model.inputs("embedding")[0][0][1]
+        prefill_len = self.prefill_len
         if self.length > prefill_len:
             raise ValueError("prompt exceeds prefill capacity")
         padded = np.pad(ids, ((0, 0), (0, prefill_len-self.length)))
-        hidden, = self.run("embedding", np.where(padded == 151655, 0, padded))
+        if self.has_embedding:
+            hidden, = self.run("embedding", np.where(padded == 151655, 0, padded))
+        else:
+            hidden = np.ascontiguousarray(
+                self._emb[np.where(padded == 151655, 0, padded)]).astype(np.uint16)
         pos, indices, weights = vision_positions(16, 16)
         vit = self.run("vit", pixels, pos, indices, weights, np.zeros((1, 1, 256, 256)))
         if len(vit) != 8:
@@ -130,7 +158,10 @@ class Backbone(Graphs):
         """Consume one generated token and return the next token and pre-norm hidden."""
         if self.length >= self.capacity:
             raise ValueError("KV cache is full")
-        hidden, = self.run("embedding_cache", [token])
+        if self.has_embedding:
+            hidden, = self.run("embedding_cache", [token])
+        else:
+            hidden = np.ascontiguousarray(self._emb[token]).astype(np.uint16).reshape(1, 1, -1)
         mask = np.zeros(self.capacity + 1, np.float32)
         mask[self.length:-1] = -10000
         for i in range(self.layers):
@@ -141,6 +172,15 @@ class Backbone(Graphs):
         self.length += 1
         token, = self.run("lm_head", hidden)
         return int(token.item()), floats(hidden).reshape(1, -1)
+
+    def release(self):
+        """Drop the BMRT context and KV cache so the pixel decoder can be loaded afterwards."""
+        import gc
+        self.model = None
+        self._emb = None
+        self.keys = None
+        self.values = None
+        gc.collect()
 
 
 def resize_alpha(alpha, size):
@@ -157,8 +197,13 @@ def resize_alpha(alpha, size):
     return rows[y0] * (1 - fy[:, None]) + rows[y1] * fy[:, None]
 
 
-def predict(backbone, config, image, task, query, max_tokens):
-    """Return structured text, boxes, and one full-resolution alpha per instance."""
+def predict(backbone, config, image, task, query, max_tokens, decoder=None):
+    """Return structured text, boxes, and one full-resolution alpha per instance.
+
+    ``decoder`` is an optional separate ``Graphs`` model loaded with the
+    ``wevis_mask`` net (used when the backbone has to be released before the
+    pixel decoder can fit into the NPU heap, e.g. CV186X).
+    """
     from inputs import box_fourier, load_processor, prepare
     from wevisone_vl.prompts import build_prompt
 
@@ -175,13 +220,55 @@ def predict(backbone, config, image, task, query, max_tokens):
     if dense:
         if len(states) != len(boxes):
             raise ValueError("number of hidden states differs from number of boxes")
-        rgb = np.asarray(image.resize((1024, 1024), Image.Resampling.BICUBIC), np.float32)
+        resample = getattr(Image, "Resampling", Image).BICUBIC
+        rgb = np.asarray(image.resize((1024, 1024), resample), np.float32)
         rgb = rgb.transpose(2, 0, 1)[None] / 255
+        runner = decoder if decoder is not None else backbone
         for box, state in zip(boxes, states):
-            logits, = backbone.run("wevis_mask", rgb, *levels, state, box, box_fourier(box))
+            logits, = runner.run("wevis_mask", rgb, *levels, state, box, box_fourier(box))
             alpha = 1 / (1 + np.exp(-np.clip(logits[0], -80, 80)))
             masks.append(resize_alpha(alpha, image.size))
     return {"prompt": prompt, "response": text, "token_ids": ids, "boxes": boxes}, masks
+
+
+def predict_sequential(backbone_path, decoder_path, config, device, image, task, query,
+                       max_tokens, tokenizer=None, backbone_cls=Backbone, decoder_cls=Graphs):
+    """Run one prediction, releasing the backbone before loading the pixel decoder."""
+    from inputs import box_fourier, prepare
+    from wevisone_vl.prompts import build_prompt
+
+    if tokenizer is None:
+        tokenizer, _ = load_processor_for(config)
+    prompt = build_prompt(task, query)
+    ids, pixels = prepare(config, image, prompt)
+    backbone = backbone_cls(backbone_path, device, config)
+    try:
+        token, next_pos, levels = backbone.prefill(ids, pixels)
+        gen_ids, states = generate(token, backbone.decode, next_pos,
+                                   min(max_tokens, backbone.capacity - backbone.length))
+    finally:
+        backbone.release()
+    text = tokenizer.decode(gen_ids, skip_special_tokens=False)
+    dense = task != "referring"
+    boxes = parse_boxes(text, dense)
+    masks = []
+    if dense:
+        if len(states) != len(boxes):
+            raise ValueError("number of hidden states differs from number of boxes")
+        resample = getattr(Image, "Resampling", Image).BICUBIC
+        rgb = np.asarray(image.resize((1024, 1024), resample), np.float32)
+        rgb = rgb.transpose(2, 0, 1)[None] / 255
+        decoder = decoder_cls(decoder_path, device)
+        try:
+            for box, state in zip(boxes, states):
+                logits, = decoder.run("wevis_mask", rgb, *levels, state, box, box_fourier(box))
+                alpha = 1 / (1 + np.exp(-np.clip(logits[0], -80, 80)))
+                masks.append(resize_alpha(alpha, image.size))
+        finally:
+            del decoder
+            import gc
+            gc.collect()
+    return {"prompt": prompt, "response": text, "token_ids": gen_ids, "boxes": boxes}, masks
 
 
 def main():
@@ -201,22 +288,36 @@ def main():
     p.add_argument("--warmup", type=int, default=0)
     p.add_argument("--max-tokens", type=int, default=64)
     p.add_argument("--device", type=int, default=0)
+    p.add_argument("--sequential", action="store_true",
+                   help="release the backbone before loading the pixel decoder "
+                        "(needed on CV186X where both cannot share the NPU heap)")
     args = p.parse_args()
     if args.repeat < 1 or args.warmup < 0:
         p.error("invalid repeat or warmup count")
-    backbone = Backbone(args.backbone, args.device, args.config)
-    if args.task == "matting":
-        backbone.model.load(str(args.decoder))
     image = Image.open(args.image).convert("RGB")
     args.output.mkdir(parents=True, exist_ok=True)
     durations = []
-    for i in range(args.warmup + args.repeat):
-        start = time.perf_counter()
-        result, masks = predict(backbone, args.config, image, args.task, args.query,
-                                args.max_tokens)
-        elapsed = time.perf_counter() - start
-        if i >= args.warmup:
-            durations.append(elapsed)
+    if args.sequential:
+        tokenizer, _ = load_processor_for(args.config)
+        for i in range(args.warmup + args.repeat):
+            start = time.perf_counter()
+            result, masks = predict_sequential(args.backbone, args.decoder, args.config,
+                                               args.device, image, args.task, args.query,
+                                               args.max_tokens, tokenizer)
+            elapsed = time.perf_counter() - start
+            if i >= args.warmup:
+                durations.append(elapsed)
+    else:
+        backbone = Backbone(args.backbone, args.device, args.config)
+        if args.task == "matting":
+            backbone.model.load(str(args.decoder))
+        for i in range(args.warmup + args.repeat):
+            start = time.perf_counter()
+            result, masks = predict(backbone, args.config, image, args.task, args.query,
+                                    args.max_tokens)
+            elapsed = time.perf_counter() - start
+            if i >= args.warmup:
+                durations.append(elapsed)
     result.update(task=args.task, query=args.query, times_s=durations, warmup=args.warmup)
     result["image_size"] = image.size
     result["rgb_sha256"] = hashlib.sha256(image.tobytes()).hexdigest()

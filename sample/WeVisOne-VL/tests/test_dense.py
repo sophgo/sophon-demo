@@ -31,13 +31,14 @@ def test_decoder_contract(tmp_path):
     weights = Path(os.environ["WEVIS_WEIGHTS"])
     side = torch.load(weights / "mask_decoder.pt", weights_only=True)
     cfg = Qwen3VLSegConfig.from_dict(side["cfg"])
-    reference = WeVisOneMaskDecoder([1024] * 4, 2560, cfg).eval()
+    llm_dim = int(side["state_dict"]["query_builder.content_proj.weight"].shape[1])
+    reference = WeVisOneMaskDecoder([1024] * 4, llm_dim, cfg).eval()
     reference.load_state_dict(side["state_dict"], strict=True)
     wrapped = mod.Decoder(weights, (12, 16)).eval()
     rng = torch.Generator().manual_seed(821)
     image = torch.rand(1, 3, 1024, 1024, generator=rng)
     levels = [torch.randn(192, 1024, generator=rng) for _ in range(4)]
-    state = torch.randn(1, 2560, generator=rng)
+    state = torch.randn(1, llm_dim, generator=rng)
     boxes = torch.tensor([[0.07, 0.18, 0.65, 0.92]])
     maps = [premerge_tokens_to_2d(x, (12, 16), 2) for x in levels]
     with torch.inference_mode():

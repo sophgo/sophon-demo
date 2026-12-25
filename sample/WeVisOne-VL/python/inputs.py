@@ -50,7 +50,8 @@ def prepare(folder, image, prompt):
     text = template.render(messages=messages, add_generation_prompt=True)
     text = text.replace("<|image_pad|>", "<|image_pad|>" * 64, 1)
     tokens = np.array([tokenizer.encode(text, add_special_tokens=False).ids], dtype=np.int32)
-    rgb = np.asarray(image.convert("RGB").resize((256, 256), Image.Resampling.BICUBIC),
+    resample = getattr(Image, "Resampling", Image).BICUBIC
+    rgb = np.asarray(image.convert("RGB").resize((256, 256), resample),
                      dtype=np.float32) / 255
     frame = ((rgb - 0.5) * 2).transpose(2, 0, 1)
     frames = np.stack([frame, frame])

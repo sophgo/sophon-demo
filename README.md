@@ -113,6 +113,7 @@ SOPHON-DEMO提供的例子从易到难分为`tutorial`、`sample`、`application
 | [Qwen2-VL](./sample/Qwen2-VL/README.md)                       | 大规模视觉语言模型 | Python     | INT4            | BM1684X                     |
 | [Qwen2.5-VL](./sample/Qwen2_5-VL/README.md)                   | 大规模视觉语言模型 | Python     | INT4            | BM1684X/CV84X6/BM1688             |
 | [Qwen3-VL](./sample/Qwen3-VL/README.md)                       | 大规模视觉语言模型 | Python     | INT4            | BM1684X/CV84X6/BM1688             |
+| [WeVisOne-VL](./sample/WeVisOne-VL/README.md)                 | 视觉语言模型（定位/抠图） | Python     | W4BF16/F16/BF16 | CV84X6/BM1684X/BM1688/CV186X       |
 | [InternVL2](./sample/InternVL2/README.md)                     | 大规模视觉语言模型 | Python     | INT4           | BM1684X/BM1688              |
 | [InternVL3](./sample/InternVL3/README.md)                     | 大规模视觉语言模型 | Python     | INT4           | BM1684X/CV84X6/BM1688              |
 | [Vila](./sample/Vila/README.md)                               | 大规模视觉语言模型 | C++/Python | INT8/INT4      | BM1684X/BM1688              |

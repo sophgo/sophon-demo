@@ -113,6 +113,7 @@ The examples provided by SOPHON-DEMO are divided into three modules: `tutorial`,
 | [Qwen2-VL](./sample/Qwen2-VL/README.md)                       | Large Vision Language Model        | Python     | INT4           | BM1684X                      |
 | [Qwen2.5-VL](./sample/Qwen2_5-VL/README.md)                   | Large Vision Language Model        | Python     | INT4            | BM1684X/CV84X6/BM1688             |
 | [Qwen3-VL](./sample/Qwen3-VL/README.md)                     | Large Vision Language Model        | Python     | INT4            | BM1684X/CV84X6/BM1688             |
+| [WeVisOne-VL](./sample/WeVisOne-VL/README.md)                 | Vision-language model (localization/matting) | Python     | W4BF16/F16/BF16 | CV84X6/BM1684X/BM1688/CV186X       |
 | [InternVL2](./sample/InternVL2/README.md)                     | Large Vision Language Model        | Python     | INT4           | BM1684X/BM1688               |
 | [InternVL3](./sample/InternVL3/README.md)                     | Large Vision Language Model        | Python     | INT4           | BM1684X/CV84X6/BM1688               |
 | [Vila](./sample/Vila/README.md)                               | Large Vision Language Model        | C++/Python | INT8/INT4      | BM1684X/BM1688              |

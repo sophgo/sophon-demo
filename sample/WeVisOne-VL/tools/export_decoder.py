@@ -37,8 +37,12 @@ class Decoder(torch.nn.Module):
         side = torch.load(weights / "mask_decoder.pt", map_location="cpu", weights_only=True)
         cfg = Qwen3VLSegConfig.from_dict(side["cfg"])
         if tuple(cfg.vision_feature_layers) != (5, 11, 17, 23) or side["seg_token_id"] != 152678:
-            raise ValueError("unexpected WeVisOne-VL 4B decoder configuration")
-        self.model = WeVisOneMaskDecoder([1024] * 4, 2560, cfg)
+            raise ValueError("unexpected WeVisOne-VL decoder configuration")
+        # ``llm_dim`` (2560 for 4B, 2048 for 2B) is the input width of the
+        # <OBJ> content projection stored in the sidecar.
+        llm_dim = int(side["state_dict"]["query_builder.content_proj.weight"].shape[1])
+        self.llm_dim = llm_dim
+        self.model = WeVisOneMaskDecoder([1024] * 4, llm_dim, cfg)
         self.model.load_state_dict(side["state_dict"], strict=True)
         self.model.mask_predictor = MaskPredictor(self.model.mask_predictor.kernel)
         self.grid = grid
@@ -115,7 +119,7 @@ def main():
     model = Decoder(args.weights, (h, w)).eval()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     inputs = (torch.zeros(1, 3, 1024, 1024), *(torch.zeros(h*w, 1024) for _ in range(4)),
-              torch.zeros(1, 2560), torch.tensor([[0.1, 0.2, 0.7, 0.8]]))
+              torch.zeros(1, model.llm_dim), torch.tensor([[0.1, 0.2, 0.7, 0.8]]))
     with torch.inference_mode():
         torch.backends.mha.set_fastpath_enabled(False)
         torch.onnx.export(model, inputs, str(args.output), opset_version=17, dynamo=False,
