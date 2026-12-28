@@ -91,6 +91,12 @@ options:
 python3 paddleocr_vl.py -m ../models/BM1688/paddleocr-vl_bf16_seq2048_bm1688_1core_static_20260221_195626.bmodel -c ../config -d 0
 ```
 
+在CV84X6 SoC平台（如SE13-64）上，将模型替换为CV84X6的bmodel：
+
+```bash
+python3 paddleocr_vl.py -m ../models/CV84X6/paddleocr-vl_bf16_seq2048_cv84x6_4core_static_20261229_104217.bmodel -c ../config -d 0
+```
+
 ```
 在Mode处输入模式（ocr/table/formula/chart），在Image Path处输入图片路径，终端将打印FTL、TPS性能数据和识别结果，输入q即可退出。
 ```
