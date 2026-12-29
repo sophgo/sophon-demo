@@ -64,7 +64,7 @@ class PostProcess:
             x = x[self.nms_boxes(x[:, :4], x[:, 4], iou_threshold)]
 
         boxes, segments, masks=[],[],[]
-        post_batch_size = 1 #These lines cost too much cpu memory, so we present batch process method, post_batch_size represents the num of objects to be processed.
+        post_batch_size = 8 #Process a small batch of objects at a time to amortize mask resize overhead while limiting CPU memory.
         for i in range((int(x.shape[0] / post_batch_size) + 1)):
             X=x[i * post_batch_size : min((i + 1) * post_batch_size, x.shape[0])]
             X=self.get_mask_distrubute(X, im0_shape, ratio, pad_w, pad_h, protos)
@@ -92,29 +92,52 @@ class PostProcess:
             masks = self.process_mask(protos[0], x[:, 6:], x[:, :4], im0_shape)
 
             # Masks -> Segments(contours)
-            segments = self.masks2segments(masks)
+            segments = self.masks2segments(masks, x[:, :4])
             return x[..., :6], segments, masks  # boxes, segments, masks
         else:
             return [], [], []
         
     @staticmethod
-    def masks2segments(masks):
+    def masks2segments(masks, boxes=None):
         """
         It takes a list of masks(n,h,w) and returns a list of segments(n,xy) (Borrowed from
         https://github.com/ultralytics/ultralytics/blob/465df3024f44fa97d4fad9986530d5a13cdabdca/ultralytics/utils/ops.py#L750)
 
         Args:
             masks (numpy.ndarray): the output of the model, which is a tensor of shape (batch_size, 160, 160).
+            boxes (numpy.ndarray, optional): bounding boxes for each mask, used to limit contour search to ROI.
 
         Returns:
             segments (List): list of segment masks.
         """
         segments = []
-        for x in masks.astype('uint8'):
+        for i, mask in enumerate(masks):
+            if boxes is not None:
+                h, w = mask.shape
+                bx1, by1, bx2, by2 = boxes[i]
+                # Masks are already cropped to the bounding box, so only search its ROI.
+                sx = max(0, int(math.floor(float(bx1))) - 1)
+                sy = max(0, int(math.floor(float(by1))) - 1)
+                ex = min(w, int(math.ceil(float(bx2))) + 1)
+                ey = min(h, int(math.ceil(float(by2))) + 1)
+                if ex <= sx or ey <= sy:
+                    segments.append([])
+                    continue
+                roi = mask[sy:ey, sx:ex].astype('uint8')
+                contours, _ = cv2.findContours(roi, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                if contours:
+                    contour = np.array(max(contours, key=len)).reshape(-1, 2)
+                    contour[:, 0] += sx
+                    contour[:, 1] += sy
+                    segments.append([contour.flatten().astype('float32')])
+                else:
+                    segments.append([])
+                continue
+            x = mask.astype('uint8')
             contours, _ = cv2.findContours(x, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
             if(contours):
                 contours = np.array(contours[np.array([len(x) for x in contours]).argmax()])
-                coco_segmentation = [contours.flatten().astype('float32')]                            
+                coco_segmentation = [contours.flatten().astype('float32')]
                 segments.append(coco_segmentation)
             else:
                 segments.append([])
@@ -155,12 +178,34 @@ class PostProcess:
             (numpy.ndarray): The upsampled masks.
         """
         c, mh, mw = protos.shape
-        masks = np.matmul(masks_in, protos.reshape((c, -1))).reshape((-1, mh, mw)).transpose(1, 2, 0)  # HWN
-        masks = np.ascontiguousarray(masks)
-        masks = self.scale_mask(masks, im0_shape)  # re-scale mask from P3 shape to original input image shape
-        masks = np.einsum('HWN -> NHW', masks)  # HWN -> NHW
-        masks = self.crop_mask(masks, bboxes)
-        return np.greater(masks, 0.5)
+        masks_low = np.matmul(masks_in, protos.reshape((c, -1))).reshape((-1, mh, mw)).astype(np.float32)
+        # calculate letterbox padding-crop window once (same as scale_mask)
+        im0_h, im0_w = im0_shape[:2]
+        gain = min(mh / im0_h, mw / im0_w)
+        pad = (mw - im0_w * gain) / 2, (mh - im0_h * gain) / 2
+        top, left = int(round(pad[1] - 0.1)), int(round(pad[0] - 0.1))
+        bottom, right = int(round(mh - pad[1] + 0.1)), int(round(mw - pad[0] + 0.1))
+
+        n = masks_low.shape[0]
+        # resize all masks in this batch at once (HWC) to avoid repeated resize overhead
+        masks_resized = cv2.resize(
+            np.ascontiguousarray(masks_low[:, top:bottom, left:right].transpose(1, 2, 0)),
+            (im0_w, im0_h),
+        )
+        if masks_resized.ndim == 2:
+            masks_resized = masks_resized[:, :, None]
+
+        masks = np.zeros((n, im0_h, im0_w), dtype=bool)
+        for i in range(n):
+            # crop_mask gate equivalent, but only threshold/copy the bbox ROI.
+            bx1, by1, bx2, by2 = bboxes[i]
+            sx = max(0, min(im0_w, int(math.ceil(float(bx1)))))
+            ex = max(0, min(im0_w, int(math.ceil(float(bx2)))))
+            sy = max(0, min(im0_h, int(math.ceil(float(by1)))))
+            ey = max(0, min(im0_h, int(math.ceil(float(by2)))))
+            if ex > sx and ey > sy:
+                masks[i, sy:ey, sx:ex] = masks_resized[sy:ey, sx:ex, i] > 0.5
+        return masks
 
     @staticmethod
     def scale_mask(masks, im0_shape, ratio_pad=None):
