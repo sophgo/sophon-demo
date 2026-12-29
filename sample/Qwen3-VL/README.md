@@ -53,6 +53,22 @@ sudo reboot
 > 1. tpu总内存为npu/vpu/vpp三者之和。
 > 2. 更多教程请参考[SoC内存修改工具](https://doc.sophgo.com/sdk-docs/v24.04.01/docs_latest_release/docs/SophonSDK_doc/zh/html/appendix/2_mem_edit_tools.html#)
 
+### Docker容器运行说明
+
+在Docker容器中运行Qwen3-VL时，需要将宿主机的Sophon运行库和配置文件映射到容器内，否则可能出现模型推理异常（例如持续输出token id 0）。可以参考如下挂载方式：
+
+```bash
+docker run -it --rm --privileged=true \
+    -v /opt/sophon:/opt/sophon \
+    -v /dev:/dev \
+    -v /etc/profile.d:/etc/profile.d \
+    -v /etc/profile:/etc/profile \
+    -v /etc/ld.so.conf.d:/etc/ld.so.conf.d \
+    -v /data/Qwen3-VL:/data/Qwen3-VL \
+    -w /data/Qwen3-VL \
+    <image_name> <command>
+```
+
 ## 4. 准备模型
 
 该模型目前支持在1684X以及1688上运行，已提供编译好的bmodel。其中编译好的BModel上下文长度为2k，若需要自行编译其他上下文长度模型，需要参考[4.2 自行编译BModel模型](#42-自行编译BModel模型)
