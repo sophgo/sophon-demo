@@ -124,7 +124,6 @@ class CLIP:
         )
 
         image = cv2.cvtColor(letterbox_img, cv2.COLOR_BGR2RGB)
-        image = letterbox_img
         image = image.astype('float32')
         image = (image/255-self.mean)/self.std
         image = np.transpose(image, (2, 0, 1))
