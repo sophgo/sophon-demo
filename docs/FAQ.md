@@ -37,6 +37,24 @@ python3.10 -m venv py310env
 source py310env/bin/activate
 ```
 
+### 1.4 使用dfss安装sail失败（如`Binary for architecture ... ret: 65280`、`Failed to install package sail`）
+
+可能的原因和排查方式：
+1. 先确认设备版本信息，dfss的sail安装脚本会根据设备芯片、SDK、libsophon和Python版本拼接whl下载路径：
+   ```bash
+   bm_version
+   readlink /opt/sophon/libsophon-current
+   readlink /opt/sophon/sophon-ffmpeg-latest
+   python3 --version
+   ```
+2. 升级dfss后重试：
+   ```bash
+   pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
+   python3 -m dfss --install sail
+   ```
+3. 若日志提示`stat ... failed: stat failed (errno 2)`或`Cannot download ... from open@sophgo.com`，说明对应SDK/Python组合的sail whl在服务器上不存在。旧版本SDK（如`v23.09_LTS_SP3`）可能已不再提供对应whl，建议升级到受支持的SDK版本后再安装，或联系技术支持确认可用的sail whl。
+4. `Binary for architecture ... ret: 65280`一般表示安装脚本返回非0（常见于sail whl下载失败），需查看日志中前面的具体下载/安装报错。
+
 ## 2 模型导出相关问题
 
 ### 2.1 Pytorch模型如何进行jit.trace
@@ -113,6 +131,18 @@ model_deploy.py \
 3. 部分包含LSTM/大序列算子的模型在`--dynamic`下可能需要加`--disable_layer_group`，请参考[SAM2](../sample/SAM2/README.md)、[SeAcoParaformer](../sample/SeAcoParaformer/README.md)等例程中的编译脚本。
 4. 如果ONNX没有动态维度，也可以直接使用`--dynamic`让TPU-MLIR自动识别动态输入，具体用法可以参考[Seamless编译脚本](../sample/Seamless/scripts/gen_m4t_s2t_bmodel.sh)。
 
+### 3.4 YOLOv11等模型导出ONNX包含NMS时转换/量化失败
+
+如果使用ultralytics导出时设置`nms=True`或手动在模型中添加NMS，可能出现NMS算子转换失败，或在INT8校准阶段报错，例如：
+```
+ValueError: operands could not be broadcast together with shapes (0,) (54,)
+```
+这是因为NMS输出形状不固定，部分样本下输出为空tensor，KLD校准无法计算相似度。建议：
+1. 导出ONNX时保持`nms=False`（ultralytics默认值），在CPU后处理中完成NMS，`sophon-demo`的YOLOv8_plus_det/YOLOv11_det例程即采用此方式；
+2. 如确实需要将NMS放进bmodel，先用F16/F32验证模型可编译，再对NMS相关节点设置混合精度（qtable中设为F16/F32）或避免将NMS纳入INT8校准；也可尝试其他校准方法。
+
+详见[YOLOv8/YOLOv11模型导出指南](../sample/YOLOv8_plus_det/docs/YOLOv8_Export_Guide.md)。
+
 ## 4 算法移植相关问题
 ### 4.1 Sophon OpenCV和原生OpenCV、BMCV的关系
 Sophon OpenCV继承和优化了原生OpenCV，修改了原生mat，增加了设备内存，部分接口（如imread，videocapture，videowriter，resize，convert等）增加了硬件加速支持，保持了跟原生OpenCV操作的接口一致性，修改内容具体信息请查看[相关文档](https://doc.sophgo.com/sdk-docs/v22.12.01/docs_latest_release/docs/sophon-mw/guide/html/1_guide.html)。
@@ -176,6 +206,14 @@ bm_dev_free(handle);
 ```
 
 > **注意**：使用`bm_image_copy_host_to_device`时，需要保证cv::Mat的内存连续，且数据格式与创建的bm_image格式（示例中为`FORMAT_BGR_PACKED`）一致。
+
+### 4.7 旧版本SDK没有`bmcv_image_rotate`接口时如何旋转图像
+
+SDK v23.09 LTS（libsophon 0.4.9）等旧版本不支持`bmcv_image_rotate`。如果暂时无法升级SDK，可以：
+1. 将`bm_image`转换为`cv::Mat`后使用OpenCV的`cv::rotate`/`cv::warpAffine`在CPU上旋转，再转回`bm_image`；
+2. 如果当前版本提供`bmcv_image_transpose`，也可以配合翻转操作实现90°/180°/270°旋转。
+
+如需硬件旋转接口，请升级到包含`bmcv_image_rotate`的SDK版本（如v24.04.01及以上），升级方法见1.2节。
 
 ## 5 精度测试相关问题
 ### 5.1 FP32 BModel的推理结果与原模型的推理结果不一致
@@ -246,6 +284,12 @@ usage rate:4%, memory usage peak 144646144 bytes #memory usage peak是该heap的
     sudo yum install libffi-devel
     #然后重新运行下载脚本
     ```
+3. 若提示`No available server found`或下载速度很慢，先升级dfss并重试：
+   ```bash
+   pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
+   python3 -m dfss --probe
+   ```
+   同时确认网络/防火墙放行sftp的32022端口；大文件也可以使用`aria2c`多线程下载sftp文件（具体地址以dfss日志中的`sftp://...`为准）。
     
 ### 7.6 pycocotools等包通过pip安装失败，报错中含有`RequiredDependencyException: jpeg`
 
@@ -258,3 +302,10 @@ sudo apt install libjpeg-dev #如果是ubuntu系统
 ### 7.7 解码超过一定路数开始报错，但是设备内存没有满
 
 很可能是因为fd数量不足问题，使用ulimit -n 65536解决，如果还是不够可以调地更大，注意，ulimit -n只在当前终端生效。
+
+### 7.8 `bm_get_vpu_instant_usage`返回值异常/不生效
+
+在部分libsophon版本（如0.5.3）的SoC设备上，调用`bm_get_vpu_instant_usage`虽然返回`BM_SUCCESS`，但出参未正确填充，每次读到的数值随机变化；`bm_get_vpp_instant_usage`、`bm_get_jpu_core_usage`也有类似现象。当前建议通过系统节点查看VPU占用：
+- SE7/SM7（BM1684X SoC）：`cat /proc/vpuinfo`，其中`vdec coreid 0/1`为解码核，`venc coreid 2`为编码核；
+- SE9：`cat /proc/soph/vpuinfo`；
+- PCIe模式可使用`bm-smi`查看。

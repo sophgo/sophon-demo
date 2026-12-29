@@ -39,6 +39,8 @@ model.export(format='onnx', opset=17, dynamic=True)
 > model.export(format='onnx', opset=17, batch=1)
 > ```
 
+> **说明：** 如需导出带NMS的模型（如设置 `nms=True`），部分TPU-MLIR版本对NMS算子支持不完整，且INT8校准可能因NMS输出为空tensor而失败；sophon-demo例程默认在CPU后处理中完成NMS，建议保持 `nms=False` 导出。更多说明见 [FAQ 3.4](../../../docs/FAQ.md)。
+
 # YOLOv9模型导出
 ## 1. 准备工作
 YOLOv9模型导出是在Pytorch模型的生产环境下进行的，需提前根据[​YOLOv9官方开源仓库](https://github.com/WongKinYiu/yolov9)的要求安装好Pytorch环境，准备好相应的代码和模型，并保证模型能够在Pytorch环境下正常推理运行。

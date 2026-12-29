@@ -38,6 +38,24 @@ python3.10 -m venv py310env
 source py310env/bin/activate
 ```
 
+### 1.4 Installing sail via dfss failed (e.g. `Binary for architecture ... ret: 65280`, `Failed to install package sail`)
+
+Possible causes and troubleshooting:
+1. Check the device version information first. The sail installation script selects the wheel path based on chip, SDK, libsophon and Python version:
+   ```bash
+   bm_version
+   readlink /opt/sophon/libsophon-current
+   readlink /opt/sophon/sophon-ffmpeg-latest
+   python3 --version
+   ```
+2. Upgrade dfss and retry:
+   ```bash
+   pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
+   python3 -m dfss --install sail
+   ```
+3. If the log shows `stat ... failed: stat failed (errno 2)` or `Cannot download ... from open@sophgo.com`, the sail wheel for that SDK/Python combination does not exist on the server. Old SDK versions (such as `v23.09_LTS_SP3`) may no longer provide the wheel; upgrade to a supported SDK version or contact support to confirm the available wheel.
+4. `Binary for architecture ... ret: 65280` usually means the installation script returned non-zero (commonly because downloading the sail wheel failed); check the preceding download/install error in the log.
+
 ## 2 Model derived related problems
 ### 2.1 How to jit.trace the Pytorch Model
 **You should use the torch vision of`1.8.0+cpu`to avoid model compilation failures due to the pytorch version.** Some open source repositories provide scripts for model exports. If not provided, you need to learn from   [relative document](./torch.jit.trace_Guide_EN.md) or [Pytorch official document](https://pytorch.org/docs/stable/jit.html) and write 'jit.trace' script. 'jit.trace' is usually done in torch environment and does not require a SophonSDK installation.
@@ -102,6 +120,18 @@ Notes:
 3. For models containing LSTM/large-sequence operators under `--dynamic`, `--disable_layer_group` may be required. Refer to the compile scripts of samples such as [SAM2](../sample/SAM2/README.md) and [SeAcoParaformer](../sample/SeAcoParaformer/README.md).
 4. If the ONNX model has no dynamic dimensions, you can also use `--dynamic` directly so that TPU-MLIR automatically detects dynamic inputs. See the [Seamless compile script](../sample/Seamless/scripts/gen_m4t_s2t_bmodel.sh) for an example.
 
+### 3.4 Conversion/quantization failure when YOLOv11 etc. export ONNX with NMS
+
+If `nms=True` is set during ultralytics export or NMS is manually added to the model, the NMS operator may fail to convert or INT8 calibration may fail, for example:
+```
+ValueError: operands could not be broadcast together with shapes (0,) (54,)
+```
+NMS output shape is dynamic and may be an empty tensor for some samples, so KLD calibration cannot compute cosine similarity. Recommendations:
+1. Keep `nms=False` (the ultralytics default) when exporting ONNX and perform NMS in CPU post-processing, as in the YOLOv8_plus_det/YOLOv11_det demos in `sophon-demo`;
+2. If NMS must be inside the bmodel, verify compilation with F16/F32 first, then use mixed precision for NMS-related nodes (set F16/F32 in qtable) or exclude NMS from INT8 calibration; other calibration methods can also be tried.
+
+See the [YOLOv8/YOLOv11 model export guide](../sample/YOLOv8_plus_det/docs/YOLOv8_Export_Guide.md).
+
 ## 4 Algorithm migration related problems
 ### 4.1 Relationship between Sophon OpenCV and native OpenCV and BMCV
 Sophon OpenCV inherits and optimizes native OpenCV, modifies native mat, increases device memory, and adds hardware acceleration support for some interfaces (such as imread, videocapture, videowriter, resize, convert, etc.), keeping the interface consistent with native OpenCV operations. The specific information of modifying please see the [relevant documentation](https://doc.sophgo.com/sdk-docs/v22.12.01/docs_latest_release/docs/sophon-mw/guide/html/1_guide.html).
@@ -164,6 +194,14 @@ bm_dev_free(handle);
 ```
 
 > **Note**: When using `bm_image_copy_host_to_device`, make sure the cv::Mat memory is continuous and its pixel format matches the created bm_image format (`FORMAT_BGR_PACKED` in the example above).
+
+### 4.7 How to rotate images when old SDK has no `bmcv_image_rotate` API
+
+Old SDK versions such as v23.09 LTS (libsophon 0.4.9) do not provide `bmcv_image_rotate`. If upgrading the SDK is not possible for now, you can:
+1. Convert `bm_image` to `cv::Mat`, rotate on CPU with OpenCV `cv::rotate`/`cv::warpAffine`, then convert back to `bm_image`;
+2. If `bmcv_image_transpose` is available in your SDK, combine it with flip operations to implement 90/180/270-degree rotation.
+
+For the hardware rotation API, upgrade to an SDK version that includes `bmcv_image_rotate` (such as v24.04.01 or later); see section 1.2 for upgrade instructions.
 
 ## 5 Accuracy test related issues
 ### 5.1 The inference result of FP32 BModel is inconsistent with that of the original model
@@ -240,6 +278,12 @@ May be caused by:
     sudo yum install libffi-devel
     #then re-execute script/download.sh
     ```
+3. If `No available server found` appears or download speed is very slow, upgrade dfss and retry:
+   ```bash
+   pip3 install dfss -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade
+   python3 -m dfss --probe
+   ```
+   Also make sure the network/firewall allows sftp port 32022. For large files, `aria2c` can be used for multi-threaded sftp download (use the `sftp://...` address shown in the dfss log).
     
 ### 7.6 pip install pycocotools failed，error contains `RequiredDependencyException: jpeg`
 
@@ -252,3 +296,10 @@ sudo apt install libjpeg-dev #ubuntu
 ### 7.7 Error occurs when the number of decoding channels exceeds a certain number, but the device memory is not full
 
 It is likely that the problem of insufficient number of fds is solved, use `ulimit -n 65536` to solve it, if it is still not enough, you can adjust it to a larger one, note that `ulimit -n` only takes effect in the current terminal.
+
+### 7.8 `bm_get_vpu_instant_usage` returns abnormal values / does not work
+
+On SoC devices with some libsophon versions (such as 0.5.3), `bm_get_vpu_instant_usage` returns `BM_SUCCESS` but does not fill the output correctly, and the returned value changes randomly; `bm_get_vpp_instant_usage` and `bm_get_jpu_core_usage` have similar behavior. Currently, check VPU usage via system nodes:
+- SE7/SM7 (BM1684X SoC): `cat /proc/vpuinfo`, where `vdec coreid 0/1` are decoder cores and `venc coreid 2` is the encoder core;
+- SE9: `cat /proc/soph/vpuinfo`;
+- PCIe mode: use `bm-smi`.

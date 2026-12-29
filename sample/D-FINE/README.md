@@ -198,4 +198,13 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 
 
 ## 7. FAQ
-请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。
+### 7.1 如何编译1280等非640输入尺寸的D-FINE模型？
+
+D-FINE的decoder中`anchors`/`valid_mask`由配置项`eval_spatial_size`生成并固化在导出的ONNX中，`scripts`中的编译脚本默认按640x640输入。若需要使用1280x1280，不能仅修改`model_transform.py`的`--input_shapes`，需要在D-FINE官方仓库中：
+1. 将`configs/dfine/include/dfine_hgnetv2.yml`中的`eval_spatial_size`改为`[1280, 1280]`；
+2. 将`tools/deployment/export_onnx.py`中的dummy输入改为`torch.rand(1, 3, 1280, 1280)`和`torch.tensor([[1280, 1280]])`后重新导出ONNX；
+3. 再使用新导出的ONNX按本目录脚本修改`--input_shapes [[1,3,1280,1280],[1,2]]`编译。
+
+D-FINE deploy模式导出的ONNX已包含后处理，无需手动裁剪Head，输出为`labels`、`boxes`、`scores`。若未重新导出1280 ONNX而直接修改输入shape，会出现FP32无输出、FP16框乱飞等问题。
+
+其他常见问题请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。

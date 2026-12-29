@@ -119,6 +119,7 @@ python3 qwen.py --config ./config/qwen.yaml
 >3. 若需要回答内容多样化，可将`generation_mode`设置为`sample`模式，并在`token_config/generation_config.json`文件中设置`repeat_last_n`、`temperature`、`top_p`、`top_k`、`repeat_penalty`等参数。
 >4. `sample`模式需要bmodel带有`sample_head`或者`penalty_sample_head`采样头，可以使用model_tool工具确认；若使用llm_convert工具转换模型，需要加上`--do_sample`参数以支持采样策略。
 >5. Web demo和api server也可以用同样的方法，在对应的`web.yaml`或`api.yaml`中设置采样策略。
+>6. 使用多芯模型（如`*_2dev.bmodel`、`*_4dev.bmodel`）时，需要将配置文件中的`dev_ids`设置为对应数量的设备号，例如2dev模型设置`dev_ids: 0,1`，4dev模型设置`dev_ids: 0,1,2,3`，并确保系统中有足够数量的可用TPU设备。
 
 ## 3. Web Demo
 我们提供了基于[streamlit](https://streamlit.io/)的web demo。

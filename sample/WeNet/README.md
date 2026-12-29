@@ -447,6 +447,8 @@ sudo ./setup.sh
 ```
 2. bm_fft暂不支持1684x/1688，仅能在1684设备上使用。
 3. encoder与decoder的shape暂时无法调整，仅能编译和使用固定shape的bmodel，因此目前C++和Python例程的某些参数为固定参数。
+4. 识别结果发音相近但用字错误：请确认模型与词典/配置配套（aishell模型对应`config/lang_char.txt`和`config/train_u2++_conformer.yaml`，WeNetSpeech模型对应其`units.txt`和`train.yaml`）；确认音频为16000Hz、单声道、16bit PCM WAV；可尝试使用non-streaming encoder并开启decoder重打分（`--mode attention_rescoring --decoder_bmodel ...`）对比。
+5. 当前例程暂未集成wenet的`context_graph`热词/语言模型扩展，只支持CTC greedy/prefix beam search和attention rescoring；如需热词功能，可参考原始wenet的`runtime/core/decoder/context_graph.*`自行移植到`cpp/src/wenet.cpp`的解码流程中。
 
 其他常见问题请参考[SOPHON-DEMO FAQ](../../docs/FAQ.md)。
 
