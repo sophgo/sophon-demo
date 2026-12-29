@@ -72,6 +72,19 @@ python3 python/yolov8_bmcv.py --input datasets/test_car_person_1080P.mp4 --bmode
 ```
 测试结束后，同时会打印预测结果、推理时间等信息。`yolov8_bmcv.py`会将预测结果画在图片上并保存在`results/output.mp4`中。
 
+### 2.4 多batch推理
+本例程支持多batch模型推理，batch size由bmodel输入shape自动决定。例如使用`models/BM1684X/yolov8s_int8_4b.bmodel`（batch=4）时，程序会自动将输入图片或视频帧按4张一组送入模型推理：
+
+```bash
+# 图片目录批量推理，自动按4张一组处理
+python3 python/yolov8_bmcv.py --input datasets/test --bmodel models/BM1684X/yolov8s_int8_4b.bmodel --dev_id 0 --conf_thresh 0.25 --nms_thresh 0.7
+
+# 视频批量推理，自动按4帧一组处理
+python3 python/yolov8_bmcv.py --input datasets/test_car_person_1080P.mp4 --bmodel models/BM1684X/yolov8s_int8_4b.bmodel --dev_id 0 --conf_thresh 0.25 --nms_thresh 0.7
+```
+
+C++例程同样支持多batch模型，只需将`--bmodel`指定为对应的`_4b.bmodel`即可。
+
 ## 3. 执行录屏
 
 我们提供了执行该sample时的录屏
