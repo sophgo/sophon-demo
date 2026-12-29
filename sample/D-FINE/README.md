@@ -26,6 +26,10 @@ D-FINE 是一个强大的实时目标检测器，将 DETR 中的边界框回归�
 
 ### 2.1 目录结构说明
 ```bash
+├── cpp                   # 存放C++例程及其README
+|   ├──README.md
+|   ├──dfine_bmcv        # C++例程
+|   └──...                # C++例程公共依赖。
 ├── python                # 存放Python例程及其README
 |   ├──README.md 
 |   ├──dfine_bmcv.py     # Python例程
@@ -37,7 +41,7 @@ D-FINE 是一个强大的实时目标检测器，将 DETR 中的边界框回归�
 ### 2.2 SDK特性
 * 支持BM1688/CV186X/CV84X6(SoC)和BM1684X(x86 PCIe、SoC、riscv PCIe)
 * 支持FP32、FP16、INT8(BM1684X/BM1688/CV186X)，支持FP16/INT8(CV84X6，固件不支持FP32)
-* 支持Python推理
+* 支持C++、Python推理
 * 支持图片和视频测试
 
 ## 3. 数据准备与模型编译
@@ -117,6 +121,7 @@ models/
 执行上述命令会在`models/BM1684X/`等文件夹下生成转换好的INT8 BModel。
 
 ## 4. 例程测试
+- [C++例程](./cpp/README.md)
 - [Python例程](./python/README.md)
 
 ## 5. 精度测试

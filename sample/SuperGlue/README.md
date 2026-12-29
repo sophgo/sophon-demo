@@ -230,3 +230,5 @@ bmrt_test --bmodel models/BM1684X/superpoint_fp32_1b.bmodel
 ## 8. FAQ
 
 请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。
+
+- 当前例程适配的是 SuperGlue。如需运行 LightGlue，可参考 SuperGlue 的模型导出与编译流程替换对应模型，由于模型输入输出不完全相同，需要同步调整前后处理与后处理代码。

@@ -67,6 +67,9 @@ make && make install
 
 ## 2. 推理测试
 python例程不需要编译，可以直接运行，PCIe平台和SoC平台的测试参数和运行方式是相同的。
+
+> **注意：** 请确保 `--bmodel_*` 指定的 bmodel 与设备芯片平台匹配（例如 SE5/BM1684 使用 `models/BM1684/`，SE7/BM1684X 使用 `models/BM1684X/`，SE9-16/BM1688 使用 `models/BM1688/`，SE9-8/CV186X 使用 `models/CV186X/`，SE13/CV84X6 使用 `models/CV84X6/`）。平台不匹配可能导致加载失败或 Segmentation fault。当前下载脚本不包含方向分类（cls）模型，如需使用 `ppocr_cls_opencv.py` 请自行准备与设备平台匹配的 cls bmodel。
+
 ## 2.1 文本检测推理测试：
 ppocr_det_opencv.py参数说明如下：
 ```bash

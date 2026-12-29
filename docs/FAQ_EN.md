@@ -54,6 +54,54 @@ It is possible that the resnet260 compilation took so long because the second se
 export BMCOMPILER_GROUP_SEARCH_COUNT=1
 ```
 
+### 3.3 How to compile a BModel with dynamic input (e.g., dynamic sequence length T)
+TPU-MLIR supports dynamic shape compilation. When exporting ONNX, set `dynamic_axes` on the dynamic dimensions. For example, an ASR encoder with `speech` of shape `(batch, T, 560)` and `speech_lengths` of shape `(batch,)`:
+
+```python
+torch.onnx.export(
+    model,
+    (dummy_speech, dummy_speech_lengths),
+    "encoder.onnx",
+    input_names=["speech", "speech_lengths"],
+    output_names=["encoder_out", "encoder_out_lens"],
+    dynamic_axes={
+        "speech": {0: "batch", 1: "T"},
+        "speech_lengths": {0: "batch"},
+        "encoder_out": {0: "batch", 1: "T"},
+        "encoder_out_lens": {0: "batch"},
+    },
+    opset_version=14,
+)
+```
+
+During compilation, `--input_shapes` of `model_transform.py` should use the **maximum shape** used for compilation (for example `[[1,1100,560],[1]]`), and specify the input containing the dynamic dimension (T) with `--dynamic_shape_input_names`. Use `--shape_influencing_input_names` for inputs that affect the shapes of other tensors (such as `speech_lengths`). When a reference input is needed, also provide `--test_input`:
+
+```bash
+model_transform.py \
+    --model_name encoder \
+    --model_def encoder.onnx \
+    --input_shapes [[1,1100,560],[1]] \
+    --test_input encoder_input.npz \
+    --test_result encoder_top_results.npz \
+    --dynamic_shape_input_names speech \
+    --shape_influencing_input_names speech_lengths \
+    --mlir encoder.mlir
+
+model_deploy.py \
+    --mlir encoder.mlir \
+    --quantize F16 \
+    --chip bm1684x \
+    --dynamic \
+    --disable_layer_group \
+    --model encoder_f16_1b.bmodel
+```
+
+Notes:
+1. `--dynamic_shape_input_names` only lists inputs that have dynamic dimensions (`speech` in the example). One-dimensional length inputs such as `speech_lengths` should be specified with `--shape_influencing_input_names`, which requires `--test_input`.
+2. The compiled dynamic BModel supports shapes not larger than the maximum shape in `--input_shapes`; pass the actual input with the corresponding T at inference time.
+3. For models containing LSTM/large-sequence operators under `--dynamic`, `--disable_layer_group` may be required. Refer to the compile scripts of samples such as [SAM2](../sample/SAM2/README.md) and [SeAcoParaformer](../sample/SeAcoParaformer/README.md).
+4. If the ONNX model has no dynamic dimensions, you can also use `--dynamic` directly so that TPU-MLIR automatically detects dynamic inputs. See the [Seamless compile script](../sample/Seamless/scripts/gen_m4t_s2t_bmodel.sh) for an example.
+
 ## 4 Algorithm migration related problems
 ### 4.1 Relationship between Sophon OpenCV and native OpenCV and BMCV
 Sophon OpenCV inherits and optimizes native OpenCV, modifies native mat, increases device memory, and adds hardware acceleration support for some interfaces (such as imread, videocapture, videowriter, resize, convert, etc.), keeping the interface consistent with native OpenCV operations. The specific information of modifying please see the [relevant documentation](https://doc.sophgo.com/sdk-docs/v22.12.01/docs_latest_release/docs/sophon-mw/guide/html/1_guide.html).

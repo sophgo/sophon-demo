@@ -33,6 +33,11 @@ model.export(format='onnx', opset=17, dynamic=True)
 
 上述脚本会在原始pt模型所在目录下生成导出的`yolov8s.onnx`等模型。
 
+> **说明：** 如果使用 `dynamic=True` 导出的 ONNX 在后续模型转换时报错，可以改为固定 batch 导出（不设置 `dynamic=True`，并指定 `batch=1`），例如：
+> ```python
+> model = YOLO("yolo11s.pt")
+> model.export(format='onnx', opset=17, batch=1)
+> ```
 
 # YOLOv9模型导出
 ## 1. 准备工作

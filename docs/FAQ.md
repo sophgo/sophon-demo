@@ -65,6 +65,54 @@ resnet260编译会这么耗时有可能是二次搜索时间太长的原因。�
 export BMCOMPILER_GROUP_SEARCH_COUNT=1
 ```
 
+### 3.3 如何编译支持动态输入（如动态序列长度 T）的BModel
+TPU-MLIR支持动态shape编译。ONNX导出时需要在需要动态的维度上设置`dynamic_axes`，例如ASR encoder输入`speech`为`(batch, T, 560)`、`speech_lengths`为`(batch,)`：
+
+```python
+torch.onnx.export(
+    model,
+    (dummy_speech, dummy_speech_lengths),
+    "encoder.onnx",
+    input_names=["speech", "speech_lengths"],
+    output_names=["encoder_out", "encoder_out_lens"],
+    dynamic_axes={
+        "speech": {0: "batch", 1: "T"},
+        "speech_lengths": {0: "batch"},
+        "encoder_out": {0: "batch", 1: "T"},
+        "encoder_out_lens": {0: "batch"},
+    },
+    opset_version=14,
+)
+```
+
+编译时，`model_transform.py`的`--input_shapes`需要填写编译时使用的**最大shape**（例如`[[1,1100,560],[1]]`），并通过`--dynamic_shape_input_names`指定包含动态维度（T）的输入，通过`--shape_influencing_input_names`指定会影响其他tensor shape的输入（如`speech_lengths`）。需要参考输入时还需提供`--test_input`：
+
+```bash
+model_transform.py \
+    --model_name encoder \
+    --model_def encoder.onnx \
+    --input_shapes [[1,1100,560],[1]] \
+    --test_input encoder_input.npz \
+    --test_result encoder_top_results.npz \
+    --dynamic_shape_input_names speech \
+    --shape_influencing_input_names speech_lengths \
+    --mlir encoder.mlir
+
+model_deploy.py \
+    --mlir encoder.mlir \
+    --quantize F16 \
+    --chip bm1684x \
+    --dynamic \
+    --disable_layer_group \
+    --model encoder_f16_1b.bmodel
+```
+
+说明：
+1. `--dynamic_shape_input_names`只填写存在动态维度的输入（示例中的`speech`）；`speech_lengths`这类一维长度输入用`--shape_influencing_input_names`指定，并需要同时提供`--test_input`。
+2. 编译生成的动态BModel支持不超过`--input_shapes`中最大值的shape；推理时直接传入对应T的实际输入即可。
+3. 部分包含LSTM/大序列算子的模型在`--dynamic`下可能需要加`--disable_layer_group`，请参考[SAM2](../sample/SAM2/README.md)、[SeAcoParaformer](../sample/SeAcoParaformer/README.md)等例程中的编译脚本。
+4. 如果ONNX没有动态维度，也可以直接使用`--dynamic`让TPU-MLIR自动识别动态输入，具体用法可以参考[Seamless编译脚本](../sample/Seamless/scripts/gen_m4t_s2t_bmodel.sh)。
+
 ## 4 算法移植相关问题
 ### 4.1 Sophon OpenCV和原生OpenCV、BMCV的关系
 Sophon OpenCV继承和优化了原生OpenCV，修改了原生mat，增加了设备内存，部分接口（如imread，videocapture，videowriter，resize，convert等）增加了硬件加速支持，保持了跟原生OpenCV操作的接口一致性，修改内容具体信息请查看[相关文档](https://doc.sophgo.com/sdk-docs/v22.12.01/docs_latest_release/docs/sophon-mw/guide/html/1_guide.html)。

@@ -29,6 +29,9 @@ PP-OCRv4，是百度飞桨团队开源的超轻量OCR系列模型，包含文本
 * 支持图片数据集测试
 
 ## 3. 准备模型与数据
+
+> **注意：** 请根据实际运行设备的芯片型号选择对应目录下的 bmodel，不同平台的 bmodel 不能混用。SE5/BM1684 使用 `models/BM1684/`，SE7/BM1684X 使用 `models/BM1684X/`，SE9-16/BM1688 使用 `models/BM1688/`，SE9-8/CV186X 使用 `models/CV186X/`，SE13/CV84X6 使用 `models/CV84X6/`。在 BM1684 设备上加载 BM1684X 的 bmodel 可能导致加载失败或 Segmentation fault。
+
 建议使用TPU-MLIR编译BModel，Paddle模型在编译前要导出成onnx模型，您可以从[model_list](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/model_list.md)获取相关模型的推理版本。
 
 然后运行类似如下命令导出onnx模型：

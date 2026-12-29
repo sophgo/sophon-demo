@@ -31,6 +31,16 @@ model.export(format='onnx', opset=17, dynamic=True)
 上述脚本会在原始pt模型所在目录下生成导出的`yolov8s-seg.onnx`等模型。
 
 
+# YOLOv11-seg模型导出
+导出流程与YOLOv8-seg一致，只需将模型替换为`yolo11s-seg.pt`：
+
+```python
+from ultralytics import YOLO
+model = YOLO("yolo11s-seg.pt")
+model.export(format='onnx', opset=17, dynamic=True)
+```
+
+
 # YOLOv9模型导出
 ## 1. 准备工作
 YOLOv9模型导出是在Pytorch模型的生产环境下进行的，需提前根据[​YOLOv9官方开源仓库](https://github.com/WongKinYiu/yolov9)的要求安装好Pytorch环境，准备好相应的代码和模型，并保证模型能够在Pytorch环境下正常推理运行。

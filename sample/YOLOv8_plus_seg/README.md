@@ -23,6 +23,8 @@
 ## 1. 简介
 YOLOv8_plus​_seg例程可以运行YOLOv8_seg系列模型，以及具有相同输入输出结构的衍生版本，目前已适配[​YOLOv8官方开源仓库](https://github.com/ultralytics/ultralytics)、[​YOLOv9官方开源仓库](https://github.com/WongKinYiu/yolov9)，支持在SOPHON BM1684X/CV84X6/BM1688上进行推理测试。
 
+> **说明：** YOLOv11-seg 与 YOLOv8-seg 具有相同的输入输出结构，可参考[模型导出指南](./docs/YOLOv8_Export_Guide.md)导出 ONNX 后复用本例程进行推理（导出时同样需要将 `_predict_once` 的返回值修改为 `(x[0].permute(0,2,1), x[1])`）。
+
 ## 2. 特性
 
 ### 2.1 目录结构说明

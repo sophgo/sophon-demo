@@ -20,6 +20,8 @@ MiniCPM-V 4.0 是MiniCPM-V系列中的最新高效模型。该模型基于SigLIP
 
 对于BM1684X，该例程支持在V24.04.01(libsophon_0.5.1)及以上的SDK上运行，支持在插有1684X加速卡(SC7系列)的x86主机上运行，也可以在BM1684X SoC设备（如SE7、SM7、Airbox等）上运行。对于BM1688、CV186AH，支持在V1.8及以上版本的SoC设备（SE9、SM9）运行。对于CV84X6，支持在V2.0及以上版本的SoC设备（SE13-64）运行。在SoC上运行需要额外进行环境配置，请参照[运行环境准备](#3-运行环境准备)完成环境部署。
 
+> **说明：** 本例程当前适配的是 MiniCPM-V 4.0。如需运行 MiniCPM-V 2.6 或 MiniCPM-Llama3-V 2.5 等其他版本，可参考 [LLM-TPU](https://github.com/sophgo/LLM-TPU/tree/main/models) 中的对应模型脚本。MiniCPM-V 2.6 的模型结构与本例程不同，不能直接复用例程提供的 bmodel。
+
 ## 2. 特性
 * 支持BM1684X(x86 PCIe、SoC)
 * 支持BM1688&CV186AH(SoC)

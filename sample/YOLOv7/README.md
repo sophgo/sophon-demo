@@ -398,3 +398,5 @@ bmrt_test --bmodel models/BM1684/yolov7_v0.1_3output_fp32_1b.bmodel
 
 ## 8. FAQ
 请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。
+
+- 当前例程提供 `yolov7.pt` 的预编译模型；如需使用 YOLOv7-tiny，可参考[YOLOv7模型导出](./docs/YOLOv7_Export_Guide.md)自行导出 ONNX 并按本例程流程编译。注意 YOLOv7-tiny 的 anchors 与 YOLOv7 不同，需同步修改 `python/postprocess_numpy.py` 和 C++ 后处理中的 `anchors` 配置。

@@ -276,3 +276,5 @@ bmrt_test --bmodel models/BM1684/ppyoloe_fp32_1b.bmodel
 
 ## 8. FAQ
 [常见问题解答](../../docs/FAQ.md)
+
+- 若使用 TPU-MLIR v1.21 转换 ppyoloe 模型时出现 `tpuc-opt` 相关报错，可尝试回退到 `tpu_mlir==1.19` 后再转换（`pip3 install tpu_mlir==1.19`）。
