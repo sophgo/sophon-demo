@@ -95,6 +95,40 @@ sudo rm /tmp/vid_*
 
 2. 如果一个bm_image的内存是attach过来的，注意只调用detach函数就好，不要调用bm_image_free_contiguous_mem释放它，否则后续那块device_mem会释放失败。
 
+### 4.6 如何将原生OpenCV的cv::Mat转换为bm_image
+如果使用Sophon OpenCV，可以直接调用`cv::bmcv::toBMI`完成转换：
+
+```cpp
+cv::Mat mat = cv::imread("test.jpg", cv::IMREAD_COLOR, dev_id);
+bm_image bmimg;
+cv::bmcv::toBMI(mat, &bmimg);
+```
+
+如果使用的是原生OpenCV，可以通过libsophon的接口创建bm_image并拷贝数据：
+
+```cpp
+#include <opencv2/opencv.hpp>
+#include "bmlib_runtime.h"
+#include "bmcv_api_ext.h"
+
+bm_handle_t handle;
+bm_dev_request(&handle, dev_id);
+cv::Mat mat = cv::imread("test.jpg", cv::IMREAD_COLOR);
+if (!mat.isContinuous()) {
+    mat = mat.clone();
+}
+bm_image bmimg;
+bm_image_create(handle, mat.rows, mat.cols, FORMAT_BGR_PACKED, DATA_TYPE_EXT_1N_BYTE, &bmimg);
+bm_image_alloc_dev_mem(bmimg, BMCV_HEAP1_ID);
+void* buffers[1] = {mat.data};
+bm_image_copy_host_to_device(bmimg, buffers);
+// 使用 bmimg 进行推理或BMCV处理
+bm_image_destroy(bmimg);
+bm_dev_free(handle);
+```
+
+> **注意**：使用`bm_image_copy_host_to_device`时，需要保证cv::Mat的内存连续，且数据格式与创建的bm_image格式（示例中为`FORMAT_BGR_PACKED`）一致。
+
 ## 5 精度测试相关问题
 ### 5.1 FP32 BModel的推理结果与原模型的推理结果不一致
 在前后处理与原算法对齐的前提下，FP32 BModel的精度与原模型的最大误差通常在0.001以下，不会对最终的预测结果造成影响。FP32 BModel精度对齐的方法可以参考[相关文档](./FP32BModel_Precise_Alignment.md)。

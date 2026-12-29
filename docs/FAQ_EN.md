@@ -83,6 +83,40 @@ May be caused by:
 
 2. If the memory of a bm_image is attached, it is better to call only the detach function, not to call the bm_image_free_contiguous_mem to release it, otherwise the subsequent device_mem will fail to be released.
 
+### 4.6 How to convert a native OpenCV cv::Mat to bm_image
+If you are using Sophon OpenCV, you can directly call `cv::bmcv::toBMI`:
+
+```cpp
+cv::Mat mat = cv::imread("test.jpg", cv::IMREAD_COLOR, dev_id);
+bm_image bmimg;
+cv::bmcv::toBMI(mat, &bmimg);
+```
+
+If you are using native OpenCV, you can create a bm_image and copy the data with libsophon APIs:
+
+```cpp
+#include <opencv2/opencv.hpp>
+#include "bmlib_runtime.h"
+#include "bmcv_api_ext.h"
+
+bm_handle_t handle;
+bm_dev_request(&handle, dev_id);
+cv::Mat mat = cv::imread("test.jpg", cv::IMREAD_COLOR);
+if (!mat.isContinuous()) {
+    mat = mat.clone();
+}
+bm_image bmimg;
+bm_image_create(handle, mat.rows, mat.cols, FORMAT_BGR_PACKED, DATA_TYPE_EXT_1N_BYTE, &bmimg);
+bm_image_alloc_dev_mem(bmimg, BMCV_HEAP1_ID);
+void* buffers[1] = {mat.data};
+bm_image_copy_host_to_device(bmimg, buffers);
+// use bmimg for inference or BMCV processing
+bm_image_destroy(bmimg);
+bm_dev_free(handle);
+```
+
+> **Note**: When using `bm_image_copy_host_to_device`, make sure the cv::Mat memory is continuous and its pixel format matches the created bm_image format (`FORMAT_BGR_PACKED` in the example above).
+
 ## 5 Accuracy test related issues
 ### 5.1 The inference result of FP32 BModel is inconsistent with that of the original model
 Under the premise that the pre and post processing is aligned with the original algorithm, the maximum error between the accuracy of FP32 BModel and the original model is usually less than 0.001, which will not affect the final prediction results. Refer to [related documentation](./FP32BModel_Precise_Alignment_EN.md) for precision alignment of the FP32BModel.
