@@ -19,6 +19,12 @@ print(f'中目标anchor : {m.anchors[1]*m.stride[1]}')
 print(f'大目标anchor : {m.anchors[2]*m.stride[2]}')
 ```
 
+获取到新的anchor尺寸后，需要在例程中手动替换对应的anchor配置（anchor顺序依次为小目标、中目标、大目标）：
+
+- Python例程：`sample/YOLOv5/python/postprocess_numpy.py` 中 `PostProcess.__init__` 的 `anchors`
+- C++ bmcv例程：`sample/YOLOv5/cpp/yolov5_bmcv/yolov5.cpp` 中 `YoloV5::post_process` 和 `YoloV5::post_process_cpu_opt` 内的 `anchors`
+- C++ sail例程：`sample/YOLOv5/cpp/yolov5_sail/yolov5.cpp` 中 `YoloV5::post_process` 和 `YoloV5::post_process_cpu_opt` 内的 `anchors`
+
 ## 2. 其他问题汇总
 1. 前处理未对齐，例如yolov5采用灰边填充（letter box）的方式对图片进行放缩，不能直接resize；
 2. 如果使用的是单输出的YOLOv5模型，解码部分对应的计算层不能量化；
