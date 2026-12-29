@@ -19,6 +19,12 @@ print(f"middle targets' anchors : {m.anchors[1]*m.stride[1]}")
 print(f"large  targets' anchors : {m.anchors[2]*m.stride[2]}")
 ```
 
+After obtaining the new anchor sizes, manually replace the corresponding anchor configuration in the demo (the order is small targets, middle targets, large targets):
+
+- Python demo: `anchors` in `PostProcess.__init__` of `sample/YOLOv5/python/postprocess_numpy.py`
+- C++ bmcv demo: `anchors` in `YoloV5::post_process` and `YoloV5::post_process_cpu_opt` of `sample/YOLOv5/cpp/yolov5_bmcv/yolov5.cpp`
+- C++ sail demo: `anchors` in `YoloV5::post_process` and `YoloV5::post_process_cpu_opt` of `sample/YOLOv5/cpp/yolov5_sail/yolov5.cpp`
+
 ## 2. Other Questions
 1. Preprocessing is not aligned. For example, YOLOv5 uses gray edge filling (letterbox) to resize images and cannot be directly resized.
 2. If you are using a single-output YOLOv5 model, the decoding part corresponding to the calculation layer should not be quantized.
