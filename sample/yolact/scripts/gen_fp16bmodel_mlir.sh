@@ -41,7 +41,7 @@ gen_fp16bmodel()
     model_deploy.py \
         --mlir yolact_$1b.mlir \
         --quantize F16 \
-        --chip ${target} \
+        --chip $([ "$target" = "bm1684x2" ] && echo cv84x6 || echo $target) \
         --model yolact_${name_tag}_fp16_$1b.bmodel
 
     mv yolact_${name_tag}_fp16_$1b.bmodel $outdir/

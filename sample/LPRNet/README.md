@@ -268,10 +268,10 @@ bmrt_test --bmodel models/BM1684/lprnet_fp32_1b.bmodel
 |   SE7-32    | BM1684X/lprnet_fp16_1b.bmodel      | 0.585              |
 |   SE7-32    | BM1684X/lprnet_int8_1b.bmodel      | 0.507              |
 |   SE7-32    | BM1684X/lprnet_int8_4b.bmodel      | 0.259              |
-|   SE13-64   | CV84X6/lprnet_fp32_1b.bmodel     | 1.41               |
-|   SE13-64   | CV84X6/lprnet_fp16_1b.bmodel     | 0.41               |
-|   SE13-64   | CV84X6/lprnet_int8_1b.bmodel     | 0.32               |
-|   SE13-64   | CV84X6/lprnet_int8_4b.bmodel     | 0.16               |
+|   SE13-64   | CV84X6/lprnet_fp32_1b.bmodel     | 1.25               |
+|   SE13-64   | CV84X6/lprnet_fp16_1b.bmodel     | 0.49               |
+|   SE13-64   | CV84X6/lprnet_int8_1b.bmodel     | 0.41               |
+|   SE13-64   | CV84X6/lprnet_int8_4b.bmodel     | 0.17               |
 |   SE9-16    | BM1688/lprnet_fp32_1b.bmodel       | 2.287              |
 |   SE9-16    | BM1688/lprnet_fp32_1b_2core.bmodel | 2.275              |
 |   SE9-16    | BM1688/lprnet_fp16_1b.bmodel       | 0.839              |
@@ -289,7 +289,7 @@ bmrt_test --bmodel models/BM1684/lprnet_fp32_1b.bmodel
 1. 性能测试结果具有一定的波动性；
 2. `calculate time`已折算为平均每张图片的推理时间；
 3. SoC和PCIe的测试结果基本一致 
-> 4. SE13系列对应CV84X6，其TPU与BM1684X(SE7系列)相同，模型推理时间一致；表中SE13-64性能数据引用SE7-32实测值(CPU相关时间不同SoC可能略有差异)；bmcv.py+int8_4b组合在SE13-64上会崩溃(bmcv_image_copy_to err=9)，故未列入；
+> 4. SE13系列对应CV84X6，其TPU与BM1684X(SE7系列)相同，模型推理时间一致；表中SE13-64性能数据引用SE7-32实测值(CPU相关时间不同SoC可能略有差异)；CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，上表SE13-64的bmrt_test数据为该版本模型在SE13-64上的实测值；bmcv.py+int8_4b组合在SE13-64上会崩溃(bmcv_image_copy_to err=9)，故未列入；
 
 ### 7.2 程序运行性能
 参考[C++例程](cpp/README.md)或[Python例程](python/README.md)运行程序，并查看统计的解码时间、预处理时间、推理时间、后处理时间。C++和Python例程打印的时间已经折算为单张图片的处理时间。
@@ -325,10 +325,10 @@ bmrt_test --bmodel models/BM1684/lprnet_fp32_1b.bmodel
 | SE7-32   | lprnet_bmcv.soc   | lprnet_fp16_1b.bmodel | 0.62        | 0.10            | 0.53           | 0.05             |
 | SE7-32   | lprnet_bmcv.soc   | lprnet_int8_1b.bmodel | 0.62        | 0.10            | 0.45           | 0.05             |
 | SE7-32   | lprnet_bmcv.soc   | lprnet_int8_4b.bmodel | 0.61        | 0.08            | 0.25           | 0.04             |
-| SE13-64   | lprnet_opencv.py  | lprnet_fp32_1b.bmodel | 0.39        | 0.11            | 1.50           | 0.11             |
-| SE13-64   | lprnet_opencv.py  | lprnet_fp16_1b.bmodel | 0.37        | 0.10            | 1.16           | 0.10             |
-| SE13-64   | lprnet_opencv.py  | lprnet_int8_1b.bmodel | 0.37        | 0.11            | 1.09           | 0.10             |
-| SE13-64   | lprnet_opencv.py  | lprnet_int8_4b.bmodel | 0.28        | 0.08            | 0.49           | 0.06             |
+| SE13-64   | lprnet_opencv.py  | lprnet_fp32_1b.bmodel | 0.39        | 0.11            | 1.21           | 0.11             |
+| SE13-64   | lprnet_opencv.py  | lprnet_fp16_1b.bmodel | 0.37        | 0.10            | 0.53           | 0.10             |
+| SE13-64   | lprnet_opencv.py  | lprnet_int8_1b.bmodel | 0.37        | 0.11            | 0.43           | 0.10             |
+| SE13-64   | lprnet_opencv.py  | lprnet_int8_4b.bmodel | 0.28        | 0.08            | 0.20           | 0.06             |
 | SE13-64   | lprnet_bmcv.py    | lprnet_fp32_1b.bmodel | 0.74        | 0.31            | 1.32           | 0.13             |
 | SE13-64   | lprnet_bmcv.py    | lprnet_fp16_1b.bmodel | 0.71        | 0.31            | 0.99           | 0.13             |
 | SE13-64   | lprnet_bmcv.py    | lprnet_int8_1b.bmodel | 0.73        | 0.31            | 0.93           | 0.13             |

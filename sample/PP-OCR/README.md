@@ -253,6 +253,7 @@ F-score: 0.57488, Precision: 0.80639, Recall: 0.44665
 > 4. BM1688 num_core=2的模型与num_core=1的模型精度基本一致；
 > 5. SE13-64(CV84X6) 上 det 模型为 FP16+7层F32 混合精度（见[§4](#4-模型编译)），其输出概率图与纯 FP32 逐图对齐（max、>0.6像素数一致）；该平台 F-score 低于 SE7-32 主要因 Recall 偏低，经对比 det 纯 FP32 在同板同脚本下 F-score 一致（0.351），排除 det 模型精度问题，疑为板端 OpenCV 图像解码/缩放与 SE7-32(sophon-opencv) 的差异所致，OCR 文本识别结果正常。
 > 6. SE13-64 的 v6_tiny/v6_small/v6_medium 行为 PP-OCRv6 三档模型（det+rec 均为纯 FP16，CV84X6 上 v6 未命中 v4 的 FP16 Conv 数值问题，无需 qtable），在全量 2350 张 ICDAR-2019 测试集上实测；tiny 使用 ppocrv6_tiny_dict.txt，small/medium 使用 ppocrv6_dict.txt。
+> 7. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 PP-OCRv4 FP16 模型（det 仍为 FP16+7 层 F32 混合精度，见[§4](#4-模型编译)），已上传至 `models_v4_261230/CV84X6.tar.gz`。重编前后两个模型在同一块 SE13-64 上用 `ppocr_system_opencv.py` 跑全量 2350 张测试集，F-score 均为 0.608（板端 OpenCV 为 pip 安装的 opencv-python），与上表的 0.351 不同，差异与模型版本无关。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -331,12 +332,12 @@ bmrt_test --bmodel models/BM1684X/ch_PP-OCRv4_det_fp32.bmodel
 |   SE9-8    | ^                                        |       1 |           3.85  |
 |   SE9-8    | ^                                        |       2 |           6.96  |
 |   SE9-8    | ^                                        |       3 |          14.42  |
-|   SE13-64  | CV84X6/ch_PP-OCRv4_det_fp16.bmodel       |       0 |          10.12  |
-|   SE13-64  | ^                                        |       1 |          39.66  |
-|   SE13-64  | CV84X6/ch_PP-OCRv4_rec_fp16.bmodel       |       0 |           0.69  |
-|   SE13-64  | ^                                        |       1 |           1.15  |
-|   SE13-64  | ^                                        |       2 |           1.96  |
-|   SE13-64  | ^                                        |       3 |           4.17  |
+|   SE13-64  | CV84X6/ch_PP-OCRv4_det_fp16.bmodel       |       0 |          12.86  |
+|   SE13-64  | ^                                        |       1 |          39.27  |
+|   SE13-64  | CV84X6/ch_PP-OCRv4_rec_fp16.bmodel       |       0 |           1.08  |
+|   SE13-64  | ^                                        |       1 |           1.26  |
+|   SE13-64  | ^                                        |       2 |           2.01  |
+|   SE13-64  | ^                                        |       3 |           4.19  |
 |   SE13-64  | CV84X6/ch_PP-OCRv6_tiny_det_fp16.bmodel  |       0 |           5.26  |
 |   SE13-64  | ^                                        |       1 |          19.20  |
 |   SE13-64  | CV84X6/ch_PP-OCRv6_tiny_rec_fp16.bmodel  |       0 |           0.82  |

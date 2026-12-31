@@ -210,9 +210,9 @@ python3 tools/eval_acc.py --gt_path datasets/test/ground-truth --result_path pyt
 | SRM1-20      | p2pnet_bmcv.pcie   | p2pnet_bm1684x_fp16_1b.bmodel |  18.09 | 28.51 |
 | SRM1-20      | p2pnet_bmcv.pcie   | p2pnet_bm1684x_int8_1b.bmodel |  17.99 | 28.32 |
 | SRM1-20      | p2pnet_bmcv.pcie   | p2pnet_bm1684x_int8_4b.bmodel |  17.99 | 28.32 |
-| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_fp16_1b.bmodel |  18.31 | 29.09 |
-| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_int8_1b.bmodel |  18.59 | 29.72 |
-| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_int8_4b.bmodel |  18.59 | 29.72 |
+| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_fp16_1b.bmodel |  18.34 | 29.12 |
+| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_int8_1b.bmodel |  18.55 | 29.66 |
+| SE13-64      | p2pnet_opencv.py   | p2pnet_cv84x6_int8_4b.bmodel |  18.55 | 29.66 |
 | SE13-64      | p2pnet_bmcv.py     | p2pnet_cv84x6_fp16_1b.bmodel |  20.16 | 30.42 |
 | SE13-64      | p2pnet_bmcv.py     | p2pnet_cv84x6_int8_1b.bmodel |  20.41 | 30.68 |
 | SE13-64      | p2pnet_bmcv.py     | p2pnet_cv84x6_int8_4b.bmodel |  20.41 | 30.68 |
@@ -223,7 +223,7 @@ python3 tools/eval_acc.py --gt_path datasets/test/ground-truth --result_path pyt
 
 > **测试说明**：
 > 1. batch_size=4和batch_size=1的模型精度一致；
-> 2.由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
+> 2.由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，上表SE13-64的`p2pnet_opencv.py`行为新模型实测值；
 > 3.在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
 > 4.CV84X6(SE13)上C++例程读取TPU输出使用`bm_memcpy_d2s`而非`bm_mem_mmap_device_mem`：SE13的mmap+invalidate读回方式会非确定性地读到脏缓存数据，导致结果在两次运行间漂移（fp16_1b MAE漂移到50+，int8_1b漂移到70+），d2s读回结果正确且耗时无可测差别；
 
@@ -258,9 +258,9 @@ bmrt_test --bmodel models/BM1684/p2pnet_bm1684_fp32_1b.bmodel
 |   SE9-8    | CV186X/p2pnet_cv186x_fp16_1b.bmodel  		 | 109.5              |
 |   SE9-8    | CV186X/p2pnet_cv186x_int8_1b.bmodel  		 | 28.6               |
 |   SE9-8    | CV186X/p2pnet_cv186x_int8_4b.bmodel  		 | 27.68              |
-|   SE13-64  | CV84X6/p2pnet_cv84x6_fp16_1b.bmodel 	 | 36.25              |
-|   SE13-64  | CV84X6/p2pnet_cv84x6_int8_1b.bmodel 	 | 18.49              |
-|   SE13-64  | CV84X6/p2pnet_cv84x6_int8_4b.bmodel 	 | 18.09              |
+|   SE13-64  | CV84X6/p2pnet_cv84x6_fp16_1b.bmodel 	 | 26.23              |
+|   SE13-64  | CV84X6/p2pnet_cv84x6_int8_1b.bmodel 	 | 13.38              |
+|   SE13-64  | CV84X6/p2pnet_cv84x6_int8_4b.bmodel 	 | 13.06              |
 
 > **测试说明**：
 > 1. 性能测试结果具有一定的波动性；
@@ -342,9 +342,9 @@ bmrt_test --bmodel models/BM1684/p2pnet_bm1684_fp32_1b.bmodel
 | SRM1-20| p2pnet_bmcv.pcie  |   p2pnet_bm1684x_fp16_1b.bmodel   |      7.95       |      1.10       |      17.33      |      2.86       |
 | SRM1-20| p2pnet_bmcv.pcie  |   p2pnet_bm1684x_int8_1b.bmodel   |      7.94       |      1.11       |      8.54       |      2.81       |
 | SRM1-20| p2pnet_bmcv.pcie  |   p2pnet_bm1684x_int8_4b.bmodel   |      7.88       |      0.99       |      8.22       |      2.39       |
-| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_fp16_1b.bmodel  | 12.72      | 43.98         | 37.81        | 5.84      |
-| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_int8_1b.bmodel  | 12.74      | 44.06         | 19.99        | 5.83      |
-| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_int8_4b.bmodel  | 12.74      | 44.06         | 19.99        | 5.83      |
+| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_fp16_1b.bmodel  | 12.72      | 43.98         | 26.85        | 5.84      |
+| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_int8_1b.bmodel  | 12.74      | 44.06         | 14.38        | 5.83      |
+| SE13-64 | p2pnet_opencv.py | p2pnet_cv84x6_int8_4b.bmodel  | 12.74      | 44.06         | 13.63        | 5.83      |
 | SE13-64 | p2pnet_bmcv.py   | p2pnet_cv84x6_fp16_1b.bmodel  | 3.15       | 3.24          | 36.69        | 5.82      |
 | SE13-64 | p2pnet_bmcv.py   | p2pnet_cv84x6_int8_1b.bmodel  | 3.10       | 3.24          | 18.88        | 5.77      |
 | SE13-64 | p2pnet_bmcv.py   | p2pnet_cv84x6_int8_4b.bmodel  | 3.10       | 3.24          | 18.88        | 5.77      |

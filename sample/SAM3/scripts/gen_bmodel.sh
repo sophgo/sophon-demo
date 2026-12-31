@@ -155,14 +155,14 @@ gen_bmodel() {
 }
 
 # 测试输入（key = 各 ONNX 图输入名，见 gen_test_input 注释）
-gen_test_input "vit_part0${suffix}" "(1, 3, $IMG, $IMG)" "image"
-gen_test_input "vit_feat${suffix}"  "(1, ${GRID}, ${GRID}, 1024)" "x"
-gen_test_input "neck_input${suffix}" "(1, 1024, $GRID, $GRID)" "vit_features"
 
 pushd "$script_dir"
 
 # 在 scripts/ cwd 下建输出目录（outdir/cali_dir 均相对 scripts/）
 mkdir -p "$outdir/vit" "$outdir/neck" "$cali_dir"
+gen_test_input "vit_part0${suffix}" "(1, 3, $IMG, $IMG)" "image"
+gen_test_input "vit_feat${suffix}"  "(1, ${GRID}, ${GRID}, 1024)" "x"
+gen_test_input "neck_input${suffix}" "(1, 1024, $GRID, $GRID)" "vit_features"
 [ "$DO_GROUNDING" = "1" ] && mkdir -p "$outdir/grounding"
 
 echo ""

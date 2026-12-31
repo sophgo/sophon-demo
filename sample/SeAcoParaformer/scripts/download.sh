@@ -27,7 +27,7 @@ fi
 # CV84X6 models (SE13-64, BF16)
 if [ ! -d "../models/CV84X6" ];
 then
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/SeAcoParaformer/models/CV84X6.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/SeAcoParaformer/models_261230/CV84X6.zip
     unzip CV84X6.zip -d ../models/
     rm CV84X6.zip
     echo "CV84X6 models download!"

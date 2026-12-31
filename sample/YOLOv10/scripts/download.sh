@@ -41,7 +41,7 @@ then
     unzip CV186X.zip -d ../models
     rm CV186X.zip
 
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/YOLOv10/YOLOv10_CV84X6.tar.gz
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/YOLOv10/models_261230/YOLOv10_CV84X6.tar.gz
     tar -zxf YOLOv10_CV84X6.tar.gz -C ../models
     rm YOLOv10_CV84X6.tar.gz
 

@@ -91,7 +91,8 @@ chmod -R +x scripts/
 │   ├── yolov3_int8_1b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的INT8 BModel，batch_size=1
 │   ├── yolov3_int8_4b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的INT8 BModel，batch_size=4
 │   ├── yolov4_fp16_1b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的FP16 BModel，batch_size=1
-│   └── yolov4_int8_1b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的INT8 BModel，batch_size=1
+│   ├── yolov4_int8_1b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的INT8 BModel，batch_size=1
+│   └── yolov4_int8_4b.bmodel       # 使用TPU-MLIR编译，用于CV84X6的INT8 BModel，batch_size=4
 └── onnx
     ├── yolov3.onnx             # 导出的yolov3 onnx动态模型       
     ├── yolov4_1b.onnx          # 导出的yolov4 1batch onnx模型  
@@ -282,13 +283,13 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 |   SRM1-20    | yolov34_sail.pcie | yolov4_int8_1b.bmodel | 0.310         | 0.522    |
 |   SRM1-20    | yolov34_sail.pcie | yolov4_int8_4b.bmodel | 0.308         | 0.522    |
 | CV84X6 SoC   | yolov34_opencv.py | yolov3_fp16_1b.bmodel | 0.471         | 0.663    |
-| CV84X6 SoC   | yolov34_opencv.py | yolov3_int8_1b.bmodel | 0.445         | 0.656    |
-| CV84X6 SoC   | yolov34_opencv.py | yolov3_int8_4b.bmodel | 0.444         | 0.655    |
+| CV84X6 SoC   | yolov34_opencv.py | yolov3_int8_1b.bmodel | 0.446         | 0.654    |
+| CV84X6 SoC   | yolov34_opencv.py | yolov3_int8_4b.bmodel | 0.446         | 0.654    |
 | CV84X6 SoC   | yolov34_bmcv.py   | yolov3_fp16_1b.bmodel | 0.458         | 0.657    |
 | CV84X6 SoC   | yolov34_bmcv.py   | yolov3_int8_1b.bmodel | 0.436         | 0.651    |
 | CV84X6 SoC   | yolov34_bmcv.py   | yolov3_int8_4b.bmodel | 0.435         | 0.650    |
 | CV84X6 SoC   | yolov34_opencv.py | yolov4_fp16_1b.bmodel | 0.381         | 0.557    |
-| CV84X6 SoC   | yolov34_opencv.py | yolov4_int8_1b.bmodel | 0.320         | 0.528    |
+| CV84X6 SoC   | yolov34_opencv.py | yolov4_int8_1b.bmodel | 0.373         | 0.642    |
 | CV84X6 SoC   | yolov34_bmcv.py   | yolov4_fp16_1b.bmodel | 0.368         | 0.544    |
 | CV84X6 SoC   | yolov34_bmcv.py   | yolov4_int8_1b.bmodel | 0.304         | 0.508    |
 
@@ -297,6 +298,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 2. BM1688 1core和BM1688 2core的模型精度基本一致；
 > 3. 由于sdk版本之间可能存在差异，实际运行结果与本表有<1%的精度误差是正常的；
 > 4. CV84X6 与SE7-32(BM1684X)/SRM1-20 TPU架构相同，运行相同bmodel的FP16/INT8精度一致；CV84X6当前固件不支持FP32，仅提供FP16/INT8。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型，并新增 `yolov4_int8_4b.bmodel`（上传至 `YOLOv34/models/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上用 `yolov34_opencv.py` 跑 COCO val2017 的 1000 张图：yolov3、yolov4 的 FP16 检测结果完全相同；INT8 重新校准后精度表 CV84X6 SoC 的 `yolov34_opencv.py` 使用 INT8 的三行已按新模型更新。7.1 节 CV84X6 行为重编后模型的实测值（已折算为平均每张图片）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -340,11 +342,12 @@ bmrt_test --bmodel models/BM1684/yolov3_fp32_1b.bmodel
 | BM1688/yolov4_fp16_1b_2core.bmodel  | 63.8               |
 | BM1688/yolov4_int8_1b_2core.bmodel  | 15.5               |
 | BM1688/yolov4_int8_4b_2core.bmodel  | 9.4                |
-| CV84X6/yolov3_fp16_1b.bmodel        | 46.26              |
-| CV84X6/yolov3_int8_1b.bmodel        | 21.91              |
-| CV84X6/yolov3_int8_4b.bmodel        | 20.89              |
-| CV84X6/yolov4_fp16_1b.bmodel        | 48.86              |
-| CV84X6/yolov4_int8_1b.bmodel        | 11.72              |
+| CV84X6/yolov3_fp16_1b.bmodel        | 33.47              |
+| CV84X6/yolov3_int8_1b.bmodel        | 15.43              |
+| CV84X6/yolov3_int8_4b.bmodel        | 14.18              |
+| CV84X6/yolov4_fp16_1b.bmodel        | 33.65              |
+| CV84X6/yolov4_int8_1b.bmodel        | 8.65              |
+| CV84X6/yolov4_int8_4b.bmodel        | 8.00               |
 
 > **测试说明**：
 > 1. 性能测试结果具有一定的波动性；

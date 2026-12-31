@@ -31,7 +31,7 @@ then
     tar -xzvf models.tar.gz -C ..
     rm models.tar.gz
     pushd ../models/
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/P2PNet/models_84x2/CV84X6.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/P2PNet/models_261230/CV84X6.zip
     unzip CV84X6.zip
     rm -r CV84X6.zip
     popd

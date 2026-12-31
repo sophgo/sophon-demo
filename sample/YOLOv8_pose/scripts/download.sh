@@ -56,7 +56,7 @@ then
     tar -zxf models_CV186X.tar.gz -C ../
     rm models_CV186X.tar.gz
 
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/YOLOv8_pose/models_CV84X6.tar.gz
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/YOLOv8_pose/models_261230/models_CV84X6.tar.gz
     tar -zxf models_CV84X6.tar.gz -C ../
     rm models_CV84X6.tar.gz
 

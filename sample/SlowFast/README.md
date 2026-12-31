@@ -200,6 +200,7 @@ python3 tools/eval_kinetics.py --gt_path datasets/ground_truth.json --result_jso
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE9系列中SE9-16对应BM1688，SE13系列对应CV84X6；
 > 3. CV84X6当前固件codegen不支持FP32；当前工具链编译的INT8模型在CV84X6上推理结果错误（与C3D相同的Conv3D量化问题），暂不支持INT8，SE13-64仅测试FP16模型；
 > 4. SE13-64上C++例程(slowfast_opencv.soc)依赖的sophon-opencv视频解码输出与Python例程使用的opencv-python(自带ffmpeg)存在帧级差异，C++例程精度比Python例程低约7.5个百分点，属视频解码库实现差异，非模型精度问题（同一输入张量下C++与Python推理结果一致）；
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16 模型（1b、4b，上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `slowfast_opencv.py` 处理 `datasets/sampled_k400` 的 1000 个视频，预测结果完全相同，准确率均为 0.632；7.1 节 SE13-64 行为本次实测值，其中 4b 模型一次处理 4 个视频（重编前的模型在同一块板上实测为 483.43 ms）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -231,8 +232,8 @@ bmrt_test --bmodel models/BM1684X/slowfast_bm1684x_fp32_1b.bmodel
 |   SE9-16    | BM1688/slowafst_bm1688_fp16_4b_2core.bmodel    |         193.83  |
 |   SE9-16    | BM1688/slowafst_bm1688_int8_1b_2core.bmodel    |          53.89  |
 |   SE9-16    | BM1688/slowafst_bm1688_int8_4b_2core.bmodel    |          50.96  |
-|   SE13-64   | CV84X6/slowfast_cv84x6_fp16_1b.bmodel        |        141.95  |
-|   SE13-64   | CV84X6/slowfast_cv84x6_fp16_4b.bmodel        |        141.13  |
+|   SE13-64   | CV84X6/slowfast_cv84x6_fp16_1b.bmodel        |        125.17  |
+|   SE13-64   | CV84X6/slowfast_cv84x6_fp16_4b.bmodel        |        483.33  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；

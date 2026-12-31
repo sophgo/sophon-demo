@@ -175,9 +175,9 @@ bmrt_test --bmodel models/BM1684X/yolov5s_tpukernel_fp32_1b.bmodel
 | BM1684X/yolov5s_tpukernel_fp16_1b.bmodel | 6.2               |
 | BM1684X/yolov5s_tpukernel_int8_1b.bmodel | 3.4               |
 | BM1684X/yolov5s_tpukernel_int8_4b.bmodel | 3.2               |
-| CV84X6/yolov5s_tpukernel_fp16_1b.bmodel | 7.99              |
-| CV84X6/yolov5s_tpukernel_int8_1b.bmodel | 3.64              |
-| CV84X6/yolov5s_tpukernel_int8_4b.bmodel | 3.33              |
+| CV84X6/yolov5s_tpukernel_fp16_1b.bmodel | 6.34              |
+| CV84X6/yolov5s_tpukernel_int8_1b.bmodel | 2.96              |
+| CV84X6/yolov5s_tpukernel_int8_4b.bmodel | 2.52              |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
@@ -230,6 +230,7 @@ bmrt_test --bmodel models/BM1684X/yolov5s_tpukernel_fp32_1b.bmodel
 > 3. 1684X SoC的主控处理器均为8核 ARM A53 42320 DMIPS @2.3GHz，PCIe上的性能由于处理器的不同可能存在较大差异；
 > 4. 图片分辨率对解码时间影响较大，推理结果对后处理时间影响较大，不同的测试图片可能存在较大差异，不同的阈值对后处理时间影响较大；
 > 5. CV84X6（SE13-64）端到端运行性能暂未提供：本例程后处理依赖 tpu_kernel 动态加载模块 `libbm1684x_kernel_module.so`，该模块当前仅支持 BM1684X，CV84X6 固件未提供，故 §7.2 无 CV84X6 行（bmodel 本身可正常推理，见 §7.1）。 
+> 6. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后模型的结构一致；在 SE13-64 上输入同一张图片，FP16 模型三个检测头的输出完全相同，INT8 模型（重新校准）在置信度大于 0.25 的位置上类别一致、框坐标差异很小。上表 CV84X6 行为重编后模型的实测值。
 
 ## 8. FAQ
 请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。

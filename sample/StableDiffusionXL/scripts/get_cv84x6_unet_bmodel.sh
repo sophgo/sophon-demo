@@ -17,7 +17,7 @@ function gen_unet_bf16bmodel()
     model_deploy.py \
         --mlir unet.mlir \
         --quantize BF16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model unet_base_cv84x6_bf16.bmodel
 
     mv unet_base_cv84x6_bf16.bmodel $outdir/

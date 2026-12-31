@@ -79,7 +79,7 @@ fi
 
 if [ $download_cv84x6 -eq 1 ]; then
     if [ ! -d CV84X6 ]; then
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/TAPNextPP/CV84X6.tar.gz
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/TAPNextPP/models_261230/CV84X6.tar.gz
         tar xvf CV84X6.tar.gz && rm CV84X6.tar.gz
         echo "models/CV84X6 download!"
     else

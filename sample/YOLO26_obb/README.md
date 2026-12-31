@@ -224,6 +224,7 @@ classaps:  [55.59535284 61.21494625 60.74666923 75.77703974 90.78787879 53.55143
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；SE13系列对应CV84X6，其TPU与BM1684X(SE7系列)相同，模型推理精度一致
+> 3. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `YOLO26_obb/models_261230/CV84X6.tar.gz`）。新旧模型用 `yolo26_opencv.py` 处理 4 张航拍测试图，FP16 的检测结果完全相同；INT8 重新校准后结果略有差异。7.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ## 7. 性能测试
@@ -241,8 +242,8 @@ bmrt_test --bmodel models/BM1684X/yolo26s_fp32_1b.bmodel
 | SE7-32          | BM1684X/yolo26s_fp32_1b.bmodel     |          69.69  |
 | SE7-32          | BM1684X/yolo26s_fp16_1b.bmodel     |          17.24  |
 | SE7-32          | BM1684X/yolo26s_int8_1b.bmodel     |          10.54  |
-| SE13-64          | CV84X6/yolo26s_fp16_1b.bmodel     |          30.26  |
-| SE13-64          | CV84X6/yolo26s_int8_1b.bmodel    |          19.98  |
+| SE13-64          | CV84X6/yolo26s_fp16_1b.bmodel     |          24.73  |
+| SE13-64          | CV84X6/yolo26s_int8_1b.bmodel    |          17.03  |
 | SE9-16          | BM1688/yolo26s_fp32_1b.bmodel      |         354.76  |
 | SE9-16          | BM1688/yolo26s_fp16_1b.bmodel      |          89.71  |
 | SE9-16          | BM1688/yolo26s_fp16_1b_2core.bmodel|          51.63  |

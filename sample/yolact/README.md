@@ -169,15 +169,16 @@ bmrt_test --bmodel models/BM1684/yolact_bm1684_fp32_1b.bmodel
 | BM1684/yolact_bm1684_fp32_1b.bmodel         | 114.60            |
 | BM1684/yolact_bm1684_int8_1b.bmodel         | 135.59            | 
 | BM1684/yolact_bm1684_int8_4b.bmodel         | 53.90             | 
-| CV84X6/yolact_cv84x6_fp16_1b.bmodel         | 44.39             |
-| CV84X6/yolact_cv84x6_int8_1b.bmodel         | 26.86             |
-| CV84X6/yolact_cv84x6_int8_4b.bmodel         | 26.27             |
+| CV84X6/yolact_cv84x6_fp16_1b.bmodel         | 31.15             |
+| CV84X6/yolact_cv84x6_int8_1b.bmodel         | 21.93             |
+| CV84X6/yolact_cv84x6_int8_4b.bmodel         | 83.86             |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
 > 2. `calculate time`已折算为平均每张图片的推理时间；
 > 3. SoC和PCIe的测试结果基本一致。
 > 4. SE13-64(CV84X6)的TPU与SE7-32(BM1684X)架构相同，但板端主频/带宽不同，上表CV84X6行为SE13-64实测值。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `yolact_opencv.py` 处理 `datasets/test` 的 4 张图：FP16 的检测框完全相同；INT8 重新校准后检测框略有差异，在 COCO val2017 的 1000 张图上按同一方式统计的检测框 AP 与重编前一致。上表 INT8 4b 的耗时为一次处理 4 张图的总时间（重编前的模型在同一块板上实测为 85.00 ms）。
 
 
 ### 7.2 程序运行性能

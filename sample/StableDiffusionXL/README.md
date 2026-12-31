@@ -157,6 +157,7 @@ sudo reboot
 |   SE13-64    |    img2img    |      291.20       |    115150.46   |    3484.47       |     6697.88      |
 
 > **注**: SE13-64对应CV84X6；img2img行默认`--strength 0.7`，20次请求迭代对应14次实际去噪迭代（inference_time与迭代次数成正比）。
+> 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（text_encoder_1/2 F16，unet、vae_decoder、vae_encoder BF16），上传至 `Stable_diffusion_XL/models_261230/CV84X6.tar.gz`；`scripts/get_cv84x6_*.sh` 的 `--chip` 由 `bm1684x2` 改为 `cv84x6`（TPU-MLIR 1.30 起 `model_deploy` 不再接受 `bm1684x2`）。在 SE13-64 上固定随机种子后，新旧模型用同一提示词生成的 1024×1024 图像逐像素相同。
 
 ## 7. FAQ
 [常见问题解答](../../docs/FAQ.md)

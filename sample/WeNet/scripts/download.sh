@@ -38,7 +38,7 @@ then
     tar xvf BM1688.tar.gz
     python3 -m dfss --url=open@sophgo.com:sophon-demo/WeNet/models/CV186X.tar.gz
     tar xvf CV186X.tar.gz
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/WeNet/models/CV84X6.tar.gz
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/WeNet/models_261230/CV84X6.tar.gz
     tar xvf CV84X6.tar.gz
     python3 -m dfss --url=open@sophgo.com:sophon-demo/WeNet/models/onnx.tar.gz
     tar xvf onnx.tar.gz

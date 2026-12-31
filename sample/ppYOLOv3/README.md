@@ -101,7 +101,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP32 BModel的脚本，请注意修改`gen_fp32bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684/BM1684X/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684`下生成`ppyolov3_fp32_1b.bmodel`文件，即转换好的FP32 BModel。
@@ -111,7 +111,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP16 BModel的脚本，请注意修改`gen_fp16bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x/bm1684x2
+./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684X/`下生成`ppyolov3_fp16_1b.bmodel`文件，即转换好的FP16 BModel。
@@ -121,7 +121,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了量化INT8 BModel的脚本，请注意修改`gen_int8bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，在执行时输入BModel的目标平台（**支持BM1684/BM1684X/BM1688/CV186X**），如：
 
 ```shell
-./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​上述脚本会在`models/BM1684`下生成`ppyolov3_int8_1b.bmodel`等文件，即转换好的INT8 BModel。
@@ -249,9 +249,9 @@ bmrt_test --bmodel models/BM1684/ppyolov3_fp32_1b.bmodel
 |   SE9-8    | CV186X/ppyolov3_fp32_1b.bmodel     |         744.30  |
 |   SE9-8    | CV186X/ppyolov3_fp16_1b.bmodel     |          97.62  |
 |   SE9-8    | CV186X/ppyolov3_int8_1b.bmodel     |          32.15  |
-|   SE13-64  | CV84X6/ppyolov3_fp32_1b.bmodel     |         475.43  |
-|   SE13-64  | CV84X6/ppyolov3_fp16_1b.bmodel     |          33.09  |
-|   SE13-64  | CV84X6/ppyolov3_int8_1b.bmodel     |          16.54  |
+|   SE13-64  | CV84X6/ppyolov3_fp32_1b.bmodel     |         339.38  |
+|   SE13-64  | CV84X6/ppyolov3_fp16_1b.bmodel     |          24.00  |
+|   SE13-64  | CV84X6/ppyolov3_int8_1b.bmodel     |          12.91  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
@@ -335,9 +335,9 @@ bmrt_test --bmodel models/BM1684/ppyolov3_fp32_1b.bmodel
 |   SE13-64   |ppyolov3_opencv.py |   ppyolov3_fp32_1b.bmodel    |      2.93       |      33.10      |     477.45      |      98.23      |
 |   SE13-64   |ppyolov3_opencv.py |   ppyolov3_fp16_1b.bmodel    |      2.94       |      33.71      |      36.45      |      98.04      |
 |   SE13-64   |ppyolov3_opencv.py |   ppyolov3_int8_1b.bmodel    |      2.96       |      33.86      |      20.38      |      97.88      |
-|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_fp32_1b.bmodel    |      2.65       |      2.02       |     476.08      |     120.37      |
-|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_fp16_1b.bmodel    |      2.58       |      2.00       |      34.81      |     117.17      |
-|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_int8_1b.bmodel    |      2.63       |      2.02       |      18.76      |     116.30      |
+|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_fp32_1b.bmodel    |      2.65       |      2.02       |     340.40      |     120.37      |
+|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_fp16_1b.bmodel    |      2.58       |      2.00       |      25.74      |     117.17      |
+|   SE13-64   | ppyolov3_bmcv.py  |   ppyolov3_int8_1b.bmodel    |      2.63       |      2.02       |      14.70      |     116.30      |
 
 > **测试说明**：  
 > 1. 时间单位均为毫秒(ms)，统计的时间均为平均每张图片处理的时间；

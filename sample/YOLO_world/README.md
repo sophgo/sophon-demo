@@ -182,6 +182,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 4. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
 > 5. SE13系列对应CV84X6，其TPU与BM1684X(SE7系列)相同，模型推理精度一致；
 > 6. yoloworld模型包含视觉-文本交互的matmul算子，CV84X6(SE13-64)上FP32编译会触发mm1命令断言，故SE13-64仅提供FP16/INT8精度，FP32可参考SE7-32。
+> 7. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型和 CLIP 文本编码器（上传至 `YOLO_world/models/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上用 `yoloworld_opencv.py`（类别 person、car、dog、cat）处理 4 张测试图，FP16 的检测结果完全相同，INT8 重新校准后结果略有差异。7.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ## 7. 性能测试
@@ -199,8 +200,8 @@ bmrt_test --bmodel models/BM1684X/yoloworld_fp32_1b.bmodel
 |   SE7-32    | BM1684X/yoloworld_fp32_1b.bmodel   |          35.69  |
 |   SE7-32    | BM1684X/yoloworld_fp16_1b.bmodel   |           7.50  |
 |   SE7-32    | BM1684X/yoloworld_int8_1b.bmodel   |           5.02  |
-|   SE13-64  | CV84X6/yoloworld_fp16_1b.bmodel  |          16.00  |
-|   SE13-64  | CV84X6/yoloworld_int8_1b.bmodel  |          11.28  |
+|   SE13-64  | CV84X6/yoloworld_fp16_1b.bmodel  |          10.68  |
+|   SE13-64  | CV84X6/yoloworld_int8_1b.bmodel  |          7.39  |
 |   SE9-16    | BM1688/yoloworld_fp32_1b.bmodel    |         184.76  |
 |   SE9-16    | BM1688/yoloworld_fp16_1b.bmodel    |          38.99  |
 |   SE9-16    | BM1688/yoloworld_int8_1b.bmodel    |          16.30  |

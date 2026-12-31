@@ -209,10 +209,10 @@ acc         525  0.524889  0.544908  0.506289  0.687163  0.739579  5009  10  12 
 |    SRM1-20   | deepsort_bmcv.pcie | extractor_fp16_4b.bmodel | 0.443 |
 |    SRM1-20   | deepsort_bmcv.pcie | extractor_int8_1b.bmodel | 0.437 |
 |    SRM1-20   | deepsort_bmcv.pcie | extractor_int8_4b.bmodel | 0.437 |
-|    SE13-64   | deepsort_opencv.py | extractor_fp16_1b.bmodel | 0.451 |
-|    SE13-64   | deepsort_opencv.py | extractor_fp16_4b.bmodel | 0.451 |
-|    SE13-64   | deepsort_opencv.py | extractor_int8_1b.bmodel | 0.445 |
-|    SE13-64   | deepsort_opencv.py | extractor_int8_4b.bmodel | 0.445 |
+|    SE13-64   | deepsort_opencv.py | extractor_fp16_1b.bmodel | 0.447 |
+|    SE13-64   | deepsort_opencv.py | extractor_fp16_4b.bmodel | 0.447 |
+|    SE13-64   | deepsort_opencv.py | extractor_int8_1b.bmodel | 0.446 |
+|    SE13-64   | deepsort_opencv.py | extractor_int8_4b.bmodel | 0.446 |
 |    SE13-64   | deepsort_bmcv.soc  | extractor_fp16_1b.bmodel | 0.448 |
 |    SE13-64   | deepsort_bmcv.soc  | extractor_fp16_4b.bmodel | 0.448 |
 |    SE13-64   | deepsort_bmcv.soc  | extractor_int8_1b.bmodel | 0.447 |
@@ -222,7 +222,7 @@ acc         525  0.524889  0.544908  0.506289  0.687163  0.739579  5009  10  12 
 > 1. batch_size=4和batch_size=1的模型精度一致；
 > 2. 由于sdk版本之间可能存在差异，实际运行结果与本表有<1%的精度误差是正常的；
 > 3. BM1688 num_core=2的模型与num_core=1的模型精度基本一致。
-> 4. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
+> 4. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，上表中`deepsort_opencv.py`的SE13-64四行为新模型实测值（MOTA，ADL-Rundle-6，检测模型为yolov5s_v6.1_3output_int8_1b.bmodel）；
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -264,10 +264,10 @@ bmrt_test --bmodel models/BM1684X/extractor_fp32_1b.bmodel
 |   SE9-8   | CV186X/extractor_fp16_4b.bmodel       |    1.48       |
 |   SE9-8   | CV186X/extractor_int8_1b.bmodel       |    1.20       |
 |   SE9-8   | CV186X/extractor_int8_4b.bmodel       |    0.55       |
-|   SE13-64   | CV84X6/extractor_fp16_1b.bmodel     |    1.07       |
-|   SE13-64   | CV84X6/extractor_fp16_4b.bmodel     |    0.54       |
-|   SE13-64   | CV84X6/extractor_int8_1b.bmodel     |    0.70       |
-|   SE13-64   | CV84X6/extractor_int8_4b.bmodel     |    0.33       |
+|   SE13-64   | CV84X6/extractor_fp16_1b.bmodel     |    0.96       |
+|   SE13-64   | CV84X6/extractor_fp16_4b.bmodel     |    0.42       |
+|   SE13-64   | CV84X6/extractor_int8_1b.bmodel     |    0.59       |
+|   SE13-64   | CV84X6/extractor_int8_4b.bmodel     |    0.26       |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；

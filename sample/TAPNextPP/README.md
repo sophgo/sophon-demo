@@ -131,7 +131,7 @@ python3 export_onnx.py --ckpt ../models/tapnextpp_ckpt.pt --outdir ../models/onn
 
 ```bash
 ./scripts/gen_fp16bmodel_mlir.sh bm1688     # 生成 BM1688 FP16 BModel（含 2-core 变体）
-./scripts/gen_fp16bmodel_mlir.sh bm1684x2   # 生成 CV84X6 FP16 BModel（仅 1-core）
+./scripts/gen_fp16bmodel_mlir.sh cv84x6   # 生成 CV84X6 FP16 BModel（仅 1-core）
 ```
 
 执行上述命令会在 `models/BM1688/`（或 `models/CV84X6/`）下生成 `tapnext_init_fp16_1b.bmodel` 和 `tapnext_step_fp16_1b.bmodel`，BM1688 另有 `_2core` 变体用于双核推理。
@@ -214,8 +214,8 @@ bmrt_test --bmodel models/BM1688/tapnext_step_fp16_1b.bmodel
 | SE9 | BM1688/tapnext_init_fp16_1b_2core.bmodel | 376.0 |
 | SE9 | BM1688/tapnext_step_fp16_1b.bmodel | 615.7 |
 | SE9 | BM1688/tapnext_step_fp16_1b_2core.bmodel | 398.5 |
-| SE13-64 | CV84X6/tapnext_init_fp16_1b.bmodel | 245.95 |
-| SE13-64 | CV84X6/tapnext_step_fp16_1b.bmodel | 254.98 |
+| SE13-64 | CV84X6/tapnext_init_fp16_1b.bmodel | 189.55 |
+| SE13-64 | CV84X6/tapnext_step_fp16_1b.bmodel | 201.91 |
 
 > **测试说明**：
 > 1. 性能测试结果具有一定的波动性，已取 loopnum=10 的均值；
@@ -240,6 +240,7 @@ bmrt_test --bmodel models/BM1688/tapnext_step_fp16_1b.bmodel
 > 5. 端到端稳态吞吐：Python 约 1.10 FPS（1-core）/ 1.46 FPS（2-core），C++ 约 1.56 FPS（1-core）；
 > 6. 该模型 244M 参数、12 层 Transformer+SSM 循环架构，逐帧串行推理，上述性能符合此类模型在边缘 SoC 上的预期；
 > 7. SE13-64 对应 CV84X6，TPU 与 SE7-32（BM1684X）架构相同但板端主频/带宽不同，上表 SE13-64 行为板端实测值（test.mp4 全部 20 帧、Q=1，init 图一次性 4345 ms，端到端稳态约 736 ms/frame ≈ 1.36 FPS；查询点 (50,100) 首帧跟踪 (49.88, 100.13)，结果正确）。
+> 8. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 init、step 两个 FP16 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `tapnext_infer.py` 处理 `datasets/test.mp4`（20 帧，查询点 (50,100)），输出的轨迹和可见性完全一致；7.1 节 SE13-64 行为本次实测值。
 
 ## 8. FAQ
 

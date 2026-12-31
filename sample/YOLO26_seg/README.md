@@ -186,6 +186,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. AP@IoU=0.5:0.95为area=all对应的指标。
 > 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；SE13系列对应CV84X6，其TPU与BM1684X(SE7-32)一致，精度一致；
+> 4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（上传至 `YOLO26_seg/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上对比：用 `yolo26_opencv.py` 跑 COCO val2017 的 1000 张图（`tools/eval_coco.py` 默认统计掩码 AP），FP16 的分割结果完全相同，mAP 为 0.352 / 0.525；INT8 重新校准后略有差异，mAP 为 0.343 / 0.511（重编前 0.342 / 0.506）。实测值与精度表中的数值不同（重编前的模型实测结果相同），精度表未改动。 7.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ## 7. 性能测试
@@ -203,8 +204,8 @@ bmrt_test --bmodel models/BM1684X/yolo26s_fp32_1b.bmodel
 | SE7-32          | BM1684X/yolo26s_fp32_1b.bmodel     |          41.00  |
 | SE7-32          | BM1684X/yolo26s_fp16_1b.bmodel     |           9.30  |
 | SE7-32          | BM1684X/yolo26s_int8_1b.bmodel     |           6.86  |
-| SE13-64         | CV84X6/yolo26s_fp16_1b.bmodel    |          20.56  |
-| SE13-64         | CV84X6/yolo26s_int8_1b.bmodel     |          15.97  |
+| SE13-64         | CV84X6/yolo26s_fp16_1b.bmodel    |          16.21  |
+| SE13-64         | CV84X6/yolo26s_int8_1b.bmodel     |          12.83  |
 | SE9-16          | BM1688/yolo26s_fp32_1b.bmodel      |         212.55  |
 | SE9-16          | BM1688/yolo26s_fp16_1b.bmodel      |          48.44  |
 | SE9-16          | BM1688/yolo26s_int8_1b.bmodel      |          25.47  |

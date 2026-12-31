@@ -44,7 +44,7 @@ then
         pushd ../models
         python3 -m dfss --url=open@sophgo.com:sophon-demo/SAM/emb_int8_model.tar.gz
         tar xvf emb_int8_model.tar.gz &&  rm emb_int8_model.tar.gz
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/SAM/CV84X6.tar.gz
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/SAM/models_261230/CV84X6.tar.gz
         tar xvf CV84X6.tar.gz && rm CV84X6.tar.gz
         popd
         rm models.zip

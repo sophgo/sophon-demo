@@ -299,10 +299,10 @@ CPP设置`--use_cpu_opt=false`或python不设置`--use_cpu_opt`进行测试，�
 | SRM1-20      | yolov5_sail.pcie   | yolov5s_v6.1_3output_fp16_1b.bmodel      |    0.374 |    0.572 |
 | SRM1-20      | yolov5_sail.pcie   | yolov5s_v6.1_3output_int8_1b.bmodel      |    0.356 |    0.562 |
 | SRM1-20      | yolov5_sail.pcie   | yolov5s_v6.1_3output_int8_4b.bmodel      |    0.356 |    0.562 |
-| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_fp32_1b.bmodel      |    0.377 |    0.580 |
+| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_fp32_1b.bmodel      |    0.377 |    0.579 |
 | SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_fp16_1b.bmodel      |    0.377 |    0.579 |
-| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_int8_1b.bmodel      |    0.355 |    0.567 |
-| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_int8_4b.bmodel      |    0.355 |    0.567 |
+| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_int8_1b.bmodel      |    0.354 |    0.565 |
+| SE13-64      | yolov5_opencv.py   | yolov5s_v6.1_3output_int8_4b.bmodel      |    0.354 |    0.565 |
 | SE13-64      | yolov5_bmcv.soc    | yolov5s_v6.1_3output_fp32_1b.bmodel      |    0.374 |    0.572 |
 | SE13-64      | yolov5_bmcv.soc    | yolov5s_v6.1_3output_fp16_1b.bmodel      |    0.374 |    0.572 |
 | SE13-64      | yolov5_bmcv.soc    | yolov5s_v6.1_3output_int8_1b.bmodel      |    0.352 |    0.564 |
@@ -315,7 +315,7 @@ CPP设置`--use_cpu_opt=false`或python不设置`--use_cpu_opt`进行测试，�
 > **测试说明**：
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. AP@IoU=0.5:0.95为area=all对应的指标；
-> 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
+> 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，新旧模型在coco val2017_1000上的检测精度一致（INT8的AP相差不超过0.003），上表中`yolov5_opencv.py`的SE13-64四行为新模型实测值；
 > 4. SE13-64（CV84X6）硬件 JPEG 解码器（`/dev/soph_vc_dec`）的 `malloc(): invalid size` / 段错误崩溃问题已在 libsophon 0.4.13 修复，`yolov5_bmcv.soc`、`yolov5_sail.soc` 的硬件解码路径现已可正常完成 1000 张图片测试；`yolov5_bmcv.py` 因需 root 权限访问解码器，精度数据请参考 `yolov5_bmcv.soc`。`yolov5_sail.soc` 基于 sophon-sail C++ 库交叉编译（参考[环境安装手册](../../docs/Environment_Install_Guide.md#42-sophon-sail库源码编译安装)），运行前需将 `libsail.so` 放入 `LD_LIBRARY_PATH`。
 
 ## 6. 性能测试
@@ -349,10 +349,10 @@ bmrt_test --bmodel models/BM1684/yolov5s_v6.1_3output_fp32_1b.bmodel
 |   SE9-8     | CV186X/yolov5s_v6.1_3output_fp16_1b.bmodel|          29.93  |
 |   SE9-8     | CV186X/yolov5s_v6.1_3output_int8_1b.bmodel|           8.18  |
 |   SE9-8     | CV186X/yolov5s_v6.1_3output_int8_4b.bmodel|           7.90  |
-|   SE13-64   | CV84X6/yolov5s_v6.1_3output_fp32_1b.bmodel|          62.03  |
-|   SE13-64   | CV84X6/yolov5s_v6.1_3output_fp16_1b.bmodel|           8.36  |
-|   SE13-64   | CV84X6/yolov5s_v6.1_3output_int8_1b.bmodel|           3.89  |
-|   SE13-64   | CV84X6/yolov5s_v6.1_3output_int8_4b.bmodel|          14.26  |
+|   SE13-64   | CV84X6/yolov5s_v6.1_3output_fp32_1b.bmodel|          44.72  |
+|   SE13-64   | CV84X6/yolov5s_v6.1_3output_fp16_1b.bmodel|           6.42  |
+|   SE13-64   | CV84X6/yolov5s_v6.1_3output_int8_1b.bmodel|           3.03  |
+|   SE13-64   | CV84X6/yolov5s_v6.1_3output_int8_4b.bmodel|          2.66  |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
@@ -457,10 +457,10 @@ CPP设置`--use_cpu_opt=false`或python不设置`--use_cpu_opt`进行测试，�
 |   SRM1-20   |  yolov5_sail.pcie |yolov5s_v6.1_3output_fp16_1b.bmodel|      7.54       |      1.41       |      34.56      |      8.48       |
 |   SRM1-20   |  yolov5_sail.pcie |yolov5s_v6.1_3output_int8_1b.bmodel|      7.60       |      1.43       |      30.28      |      8.60       |
 |   SRM1-20   |  yolov5_sail.pcie |yolov5s_v6.1_3output_int8_4b.bmodel|      7.39       |      1.23       |      28.49      |      8.37       |
-|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_fp32_1b.bmodel|       9.21      |      28.60      |      68.21      |     119.18      |
-|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_fp16_1b.bmodel|       9.25      |      28.68      |      14.60      |     119.05      |
-|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_int8_1b.bmodel|       9.23      |      28.69      |      10.12      |     119.52      |
-|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_int8_4b.bmodel|       9.04      |      25.98      |       8.41      |     115.45      |
+|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_fp32_1b.bmodel|       9.21      |      28.60      |      48.88      |     119.18      |
+|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_fp16_1b.bmodel|       9.25      |      28.68      |      11.26      |     119.05      |
+|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_int8_1b.bmodel|       9.23      |      28.69      |      7.96      |     119.52      |
+|   SE13-64   | yolov5_opencv.py  |yolov5s_v6.1_3output_int8_4b.bmodel|       9.04      |      25.98      |       6.33      |     115.45      |
 |   SE13-64   | yolov5_bmcv.soc   |yolov5s_v6.1_3output_fp32_1b.bmodel|       4.52      |       1.23      |      61.86      |      43.73      |
 |   SE13-64   | yolov5_bmcv.soc   |yolov5s_v6.1_3output_fp16_1b.bmodel|       4.52      |       1.24      |       8.24      |      43.59      |
 |   SE13-64   | yolov5_bmcv.soc   |yolov5s_v6.1_3output_int8_1b.bmodel|       4.53      |       1.23      |       3.78      |      43.57      |

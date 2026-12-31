@@ -220,8 +220,8 @@ python3 tools/eval_coco.py --gt_path datasets/coco/person_keypoints_val2017_1000
 | SRM1-20      | yolov8_bmcv.pcie | yolov8s-pose_int8_4b.bmodel        |      0.553      |    0.791   |
 | SE13-64      | yolov8_opencv.py | yolov8s-pose_fp32_1b.bmodel        |      0.575      |    0.801   |
 | SE13-64      | yolov8_opencv.py | yolov8s-pose_fp16_1b.bmodel        |      0.574      |    0.802   |
-| SE13-64      | yolov8_opencv.py | yolov8s-pose_int8_1b.bmodel        |      0.554      |    0.801   |
-| SE13-64      | yolov8_opencv.py | yolov8s-pose_int8_4b.bmodel        |      0.554      |    0.801   |
+| SE13-64      | yolov8_opencv.py | yolov8s-pose_int8_1b.bmodel        |      0.552      |    0.791   |
+| SE13-64      | yolov8_opencv.py | yolov8s-pose_int8_4b.bmodel        |      0.552      |    0.791   |
 | SE13-64      | yolov8_bmcv.py   | yolov8s-pose_fp32_1b.bmodel        |      0.574      |    0.801   |
 | SE13-64      | yolov8_bmcv.py   | yolov8s-pose_fp16_1b.bmodel        |      0.575      |    0.802   |
 | SE13-64      | yolov8_bmcv.py   | yolov8s-pose_int8_1b.bmodel        |      0.553      |    0.800   |
@@ -268,16 +268,17 @@ bmrt_test --bmodel models/BM1684/yolov8s-pose_fp32_1b.bmodel
 |   SE9-8     | CV186X/yolov8s-pose_fp16_1b.bmodel      |          37.41  |
 |   SE9-8     | CV186X/yolov8s-pose_int8_1b.bmodel      |           9.36  |
 |   SE9-8     | CV186X/yolov8s-pose_int8_4b.bmodel      |           9.12  |
-|   SE13-64   | CV84X6/yolov8s-pose_fp32_1b.bmodel    |         109.40  |
-|   SE13-64   | CV84X6/yolov8s-pose_fp16_1b.bmodel    |          11.34  |
-|   SE13-64   | CV84X6/yolov8s-pose_int8_1b.bmodel    |           5.65  |
-|   SE13-64   | CV84X6/yolov8s-pose_int8_4b.bmodel    |           5.44  |
+|   SE13-64   | CV84X6/yolov8s-pose_fp32_1b.bmodel    |         77.72  |
+|   SE13-64   | CV84X6/yolov8s-pose_fp16_1b.bmodel    |          8.69  |
+|   SE13-64   | CV84X6/yolov8s-pose_int8_1b.bmodel    |           4.59  |
+|   SE13-64   | CV84X6/yolov8s-pose_int8_4b.bmodel    |           4.21  |
 
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
 > 2. `calculate time`已折算为平均每张图片的推理时间；
 > 3. SoC和PCIe的测试结果基本一致；
+> 4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（上传至 `YOLOv8_pose/models_261230/models_CV84X6.tar.gz`）。新旧模型在 SE13-64 上对比：用 `yolov8_opencv.py` 跑 COCO person keypoints 的 1000 张图，FP16（AP 0.574 / 0.802）和 FP32（0.575 / 0.801）的检测结果完全相同，与精度表一致；INT8 重新校准后略有差异，AP 为 0.552 / 0.791（重编前 0.553 / 0.800），精度表中 `yolov8_opencv.py` 使用 INT8 的两行已按新模型更新。FP32 模型为本次用新工具链重新编译，可在 SE13-64 上运行。INT8 4b 的 bmrt 耗时为平均每张图片的耗时。 7.1 节 SE13-64 行为重编后模型的实测值。
 
 ### 7.2 程序运行性能
 参考[C++例程](cpp/README.md)或[Python例程](python/README.md)运行程序，并查看统计的解码时间、预处理时间、推理时间、后处理时间。C++和Python例程打印的时间已经折算为单张图片的处理时间。

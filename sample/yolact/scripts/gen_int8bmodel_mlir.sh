@@ -43,7 +43,7 @@ gen_int8bmodel()
     model_deploy.py \
         --mlir yolact_$1b.mlir \
         --quantize INT8 \
-        --chip ${target} \
+        --chip $([ "$target" = "bm1684x2" ] && echo cv84x6 || echo $target) \
         --calibration_table yolact_cali_table \
         --model yolact_${name_tag}_int8_$1b.bmodel \
         --disable_layer_group

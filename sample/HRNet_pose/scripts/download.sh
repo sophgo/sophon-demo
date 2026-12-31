@@ -38,7 +38,7 @@ then
     python3 -m dfss --url=open@sophgo.com:sophon-demo/HRNet_pose/models_a2_0826/CV186X.zip
     unzip CV186X.zip
     rm -r CV186X.zip
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/HRNet_pose/models_84x2/CV84X6.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/HRNet_pose/models_261230/CV84X6.zip
     unzip CV84X6.zip
     rm -r CV84X6.zip
     popd

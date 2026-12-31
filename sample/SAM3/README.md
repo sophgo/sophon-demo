@@ -200,6 +200,8 @@ chmod -R +x scripts/
 
 ​执行上述命令会在`models/CV84X6_504/{vit,neck,grounding}`下生成与 BM1684X_504 同构的 FP16 BModel。**CV84X6 当前固件不支持 FP32**，仅可编译 FP16。
 
+> 注：`onnx_504.zip` 和 `onnx_grounding_504.zip` 中的 onnx 为 opset 18、IR version 10。TPU-MLIR 自带的 onnx、onnxruntime、onnxsim 版本较低时无法识别（表现为转换 ViT part1 时报 `operand blocks.0.attn.freqs_cis_real not found`），需要先把 onnx 的 `ir_version` 改为 8、opset 改为 17 再编译；`sam3_text_encoder_static.onnx` 不在下载包中，需要用 `tools/export_text_encoder_onnx.py` 从 `sam3.pt` 导出。
+
 - 生成 FP32/FP16 BModel（1008×1008 PCIe）
 
 ```bash
@@ -388,15 +390,15 @@ bmrt_test --bmodel models/BM1684X_504/grounding/sam3_grounding_encoder_f16_1b.bm
 |   SE9-16      | BM1688_504/grounding/sam3_grounding_encoder_f16_1b.bmodel    |         58.1       |
 |   SE9-16      | BM1688_504/grounding/sam3_grounding_decoder_f16_1b.bmodel    |         42.0       |
 |   SE9-16      | BM1688_504/grounding/sam3_text_encoder_f16_1b.bmodel        |         50.3       |
-|   SE13-64     | CV84X6_504/vit/sam3_vit_part0_f16_1b.bmodel                |          1.3       |
-|   SE13-64     | CV84X6_504/vit/sam3_vit_part1_f16_1b.bmodel                |        196.7       |
-|   SE13-64     | CV84X6_504/vit/sam3_vit_part2_f16_1b.bmodel                |        196.7       |
-|   SE13-64     | CV84X6_504/vit/sam3_vit_part3_f16_1b.bmodel                |        196.7       |
-|   SE13-64     | CV84X6_504/vit/sam3_vit_part4_f16_1b.bmodel                |        196.8       |
-|   SE13-64     | CV84X6_504/neck/sam3_neck_f16_1b.bmodel                    |         29.5       |
-|   SE13-64     | CV84X6_504/grounding/sam3_grounding_encoder_f16_1b.bmodel  |         21.7       |
-|   SE13-64     | CV84X6_504/grounding/sam3_grounding_decoder_f16_1b.bmodel  |         16.1       |
-|   SE13-64     | CV84X6_504/grounding/sam3_text_encoder_f16_1b.bmodel       |         23.0       |
+|   SE13-64     | CV84X6_504/vit/sam3_vit_part0_f16_1b.bmodel                |          1.37       |
+|   SE13-64     | CV84X6_504/vit/sam3_vit_part1_f16_1b.bmodel                |        169.98       |
+|   SE13-64     | CV84X6_504/vit/sam3_vit_part2_f16_1b.bmodel                |        169.97       |
+|   SE13-64     | CV84X6_504/vit/sam3_vit_part3_f16_1b.bmodel                |        169.96       |
+|   SE13-64     | CV84X6_504/vit/sam3_vit_part4_f16_1b.bmodel                |        169.99       |
+|   SE13-64     | CV84X6_504/neck/sam3_neck_f16_1b.bmodel                    |         23.94       |
+|   SE13-64     | CV84X6_504/grounding/sam3_grounding_encoder_f16_1b.bmodel  |         20.09       |
+|   SE13-64     | CV84X6_504/grounding/sam3_grounding_decoder_f16_1b.bmodel  |         15.07       |
+|   SE13-64     | CV84X6_504/grounding/sam3_text_encoder_f16_1b.bmodel       |         19.65       |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
@@ -469,6 +471,7 @@ SE7-32 默认 TPU 分区：npu 2.36GB + vpu 2.87GB + vpp 3.00GB（合计 8.23GB�
 > 9. SE9 各 TPU 阶段相对 SE7 普遍 2.1–2.4×（BM1688 单核 F16 算力低于 BM1684X，与 7.1 一致）；唯 text_enc_time 反而 6342 < SE7 9555，是因 SE9 用独立 simple_tokenizer（绕开 sam3 包导入链）冷启动更轻，非芯片优势——SE9 TPU 纯文本推理 50.3ms 仍慢于 SE7 13.7ms（见 7.1）。SE9 preprocess=41ms（CPU 图像解码+resize，SE7 仅 3ms）。
 > 10. SE13-64 (CV84X6) 仅支持 FP16（固件不支持 FP32）；text_enc_time=6674ms 含 tokenizer 首次加载开销（bpe 词表读入 + 初始化），TPU 纯文本推理仅 23.0ms（见 7.1）；mask_time=26630ms 为 numpy mask 解码 CPU 后处理（SE13 用户态 RAM 2.6GB 可跑通全分辨率 mask）；检测 truck score 0.8291 (cx=0.495, cy=0.464, w=0.886, h=0.468)，与 SE7 结果一致；
 > 11. `sam3_opencv.soc` 为 C++ 例程（见 [cpp/README.md](./cpp/README.md)）。「流式」行 = `--streaming=true`（ViT part1-4 逐帧 load→run→free，峰值设备内存约 1.4G，默认 npu heap 即可）；「常驻」行 = 全部引擎常驻（约 2.8G 设备内存，默认 npu heap 约 2.4G 的 SE7 恰好可跑，跑前需确保无其他 TPU 占用）。C++ 的 gnd_enc+gnd_dec 合并计为 grounding（45ms），text_enc_time=14ms（C++ 内置 BPE tokenizer，无 python 导入开销）。mask_time=4672ms（C++ 手写 NEON gemm，较 numpy 13394ms 快约 2.9×）；精度与 python 对齐：truck score 0.7135 vs 0.7102、box 完全一致，dog score 0.6858 vs 0.6881。
+> 12. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6_504 下的 ViT（5 段）、Neck 和 Grounding encoder/decoder 共 8 个模型（上传至 `models_261230/CV84X6_504.zip`，顶层目录为 `CV84X6_504/`）；Text Encoder 因没有公开的 onnx，沿用原有 bmodel。重编前后用 `sam3_infer.py` 带文本提示处理 `truck.jpg`、`dog.jpg`、`groceries.jpg`，输出结果图逐像素一致；7.1 节 SE13-64 行为本次在 SE13-64 上的实测值。
 
 ## 8. FAQ
 

@@ -41,7 +41,7 @@ fi
 # CV84X6 bmodels (单独提供，models.zip 中未包含)
 if [ ! -d "../models/CV84X6" ];
 then
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/SCRFD/CV84X6.tar.gz
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/SCRFD/models_261230/CV84X6.tar.gz
     tar xvf CV84X6.tar.gz -C ../models/ && rm CV84X6.tar.gz
     echo "models/CV84X6 download!"
 else

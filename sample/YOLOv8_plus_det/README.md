@@ -442,25 +442,26 @@ bmrt_test --bmodel models/BM1684X/yolov8s_fp32_1b.bmodel
 |   SE9-8    | CV186X/yolov12s_fp16_1b.bmodel     |          68.68  |
 |   SE9-8    | CV186X/yolov12s_int8_1b.bmodel     |          59.78  |
 |   SE9-8    | CV186X/yolov12s_int8_4b.bmodel     |          59.96  |
-|   SE13-64   | CV84X6/yolov8s_fp32_1b.bmodel     |         102.62  |
-|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |         11.00  |
-|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |         5.38  |
-|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |         20.40  |
-|   SE13-64   | CV84X6/yolov9s_fp32_1b.bmodel     |         98.46  |
-|   SE13-64   | CV84X6/yolov9s_fp16_1b.bmodel     |         12.30  |
-|   SE13-64   | CV84X6/yolov9s_int8_1b.bmodel     |         7.97  |
-|   SE13-64   | CV84X6/yolov9s_int8_4b.bmodel     |         30.46  |
-|   SE13-64   | CV84X6/yolov11s_fp16_1b.bmodel     |         10.67  |
-|   SE13-64   | CV84X6/yolov11s_int8_1b.bmodel     |         5.58  |
-|   SE13-64   | CV84X6/yolov11s_int8_4b.bmodel     |         20.97  |
-|   SE13-64   | CV84X6/yolov12s_fp16_1b.bmodel     |         27.09  |
-|   SE13-64   | CV84X6/yolov12s_int8_1b.bmodel     |         21.17  |
-|   SE13-64   | CV84X6/yolov12s_int8_4b.bmodel     |         82.24  |
+|   SE13-64   | CV84X6/yolov8s_fp32_1b.bmodel     |         73.10  |
+|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |         8.42  |
+|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |         4.38  |
+|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |         15.80  |
+|   SE13-64   | CV84X6/yolov9s_fp32_1b.bmodel     |         70.09  |
+|   SE13-64   | CV84X6/yolov9s_fp16_1b.bmodel     |         9.20  |
+|   SE13-64   | CV84X6/yolov9s_int8_1b.bmodel     |         6.58  |
+|   SE13-64   | CV84X6/yolov9s_int8_4b.bmodel     |         23.37  |
+|   SE13-64   | CV84X6/yolov11s_fp16_1b.bmodel     |         8.26  |
+|   SE13-64   | CV84X6/yolov11s_int8_1b.bmodel     |         4.54  |
+|   SE13-64   | CV84X6/yolov11s_int8_4b.bmodel     |         16.64  |
+|   SE13-64   | CV84X6/yolov12s_fp16_1b.bmodel     |         21.61  |
+|   SE13-64   | CV84X6/yolov12s_int8_1b.bmodel     |         16.46  |
+|   SE13-64   | CV84X6/yolov12s_int8_4b.bmodel     |         63.28  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
 2. `calculate time`已折算为平均每张图片的推理时间；
 3. SoC和PCIe的测试结果基本一致。
+4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（上传至 `YOLOv8_plus_det/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上用 `yolov8_bmcv.py` 跑 COCO val2017 的 1000 张图，yolov8s、yolov9s、yolov11s、yolov12s 的 FP16 以及 yolov8s、yolov9s 的 FP32 检测结果完全相同；INT8 重新校准后结果略有差异，mAP 变化不超过 0.002。yolov11s、yolov12s 的 FP32 在 CV84X6 上无法编译，仍只提供 FP16/INT8。6.1 节 SE13-64 行为重编后模型的实测值，INT8 4b 为一次处理 4 张图的总时间。
 
 
 ### 6.2 程序运行性能

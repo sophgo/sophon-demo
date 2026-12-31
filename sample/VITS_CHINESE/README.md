@@ -130,7 +130,7 @@ Python例程：
 |   SE7-32    |vits_infer_sail.py|      vits_chinese_f16.bmodel       |     46.26      |     232.07      |      69.75     |
 |   SE9-16    |vits_infer_sail.py|      vits_chinese_f16.bmodel       |     89.15      |     1203.62     |     96.80      |
 |    SE9-8    |vits_infer_sail.py|      vits_chinese_f16.bmodel       |     87.28      |     1185.91     |     99.84      |
-|   SE13-64   |vits_infer_sail.py|      vits_chinese_f16.bmodel       |     64.86      |     751.37      |     101.29     |
+|   SE13-64   |vits_infer_sail.py|      vits_chinese_f16.bmodel       |     64.86      |     616.16      |     101.29     |
 
 - 测试说明
 1. 性能测试结果具有一定的波动性，建议多次测试取平均值；
@@ -138,3 +138,4 @@ Python例程：
 3. SE7-32的主控处理器为8核CA53@2.3GHz，SE9-16为8核CA53@1.6GHz，SE9-8为6核CA53@1.6GHz，SE13-64为8核CA55@2.0GHz，PCIe上的性能由于处理器的不同可能存在较大差异；
 4. C++例程将文本前处理（拼音转换、BERT推理）也集成在程序中，preprocess_time为文本处理+BERT TPU推理耗时，inference_time为VITS TPU推理耗时，postprocess_time为CPU侧音频后处理耗时（截断+去静音）；
 5. C++例程的SRM-10 PCIe测试环境运行在x86主机上（Intel Xeon处理器），插有SC7加速卡。C++例程不需要libsndfile依赖（WAV文件使用原生实现）。
+6. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16 模型（vits_chinese_f16、bert_f16_1core，上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `vits_infer_sail.py` 合成 `vits_infer_item.txt` 的 3 条文本，生成的音频波形完全相同；上表 SE13-64 行的 inference_time 为重编后的实测值。

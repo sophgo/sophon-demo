@@ -19,9 +19,9 @@ pushd $scripts_dir
 if [ ! -d "../models/CV84X6/" ];
 then
     mkdir -p ../models/CV84X6/
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/Stable_diffusion_XL/CV84X6_bmodels.zip
-    unzip CV84X6_bmodels.zip -d ../models/CV84X6/
-    rm CV84X6_bmodels.zip
+    python3 -m dfss --url=open@sophgo.com/sophon-demo/Stable_diffusion_XL/models_261230/CV84X6.tar.gz
+    tar xzf CV84X6.tar.gz -C ../models
+    rm CV84X6.tar.gz
 
     echo "CV84X6 bmodels download!"
 else

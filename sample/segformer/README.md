@@ -214,14 +214,15 @@ bmrt_test --bmodel models/BM1684/segformer.b0.512x1024.city.160k_fp32_1b.bmodel
 |   SE9-16    | BM1688/segformer.b0.512x1024.city.160k_int8_1b_2core.bmodel|  52.66             |
 |   SE9-8    | CV186X/segformer.b0.512x1024.city.160k_fp32_1b.bmodel       | 473.95             |
 |   SE9-8    | CV186X/segformer.b0.512x1024.city.160k_fp16_1b.bmodel       | 157.45             |
-|   SE13-64  | CV84X6/segformer.b0.512x1024.city.160k_fp16_1b.bmodel | 48.86             |
-|   SE13-64  | CV84X6/segformer.b0.512x1024.city.160k_int8_1b.bmodel | 33.69             |
+|   SE13-64  | CV84X6/segformer.b0.512x1024.city.160k_fp16_1b.bmodel | 43.60             |
+|   SE13-64  | CV84X6/segformer.b0.512x1024.city.160k_int8_1b.bmodel | 36.94             |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
 > 2. `calculate time`已折算为平均每张图片的推理时间；
 > 3. SoC和PCIe的测试结果基本一致。
 > 4. SE13-64对应CV84X6。CV84X6不支持FP32，故无FP32行。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后两个模型在 SE13-64 上用 `segformer_opencv.py` 处理 `datasets/cityscapes_small`（15 张图）：FP16 的分割结果逐像素相同；INT8 有 0.56% 的像素不同。
 
 
 ### 7.2 程序运行性能

@@ -270,19 +270,20 @@ bmrt_test --bmodel models/BM1684X/yolov8s_fp32_1b.bmodel
 |   SE9-16    | BM1688/yolov9c_int8_1b.bmodel      |          31.50  |
 |   SE9-16    | BM1688/yolov9c_int8_4b.bmodel      |          31.06  |
 |   SE9-16    | BM1688/yolov9c_int8_4b_2core.bmodel|          18.03  |
-|   SE13-64   | CV84X6/yolov8s_fp32_1b.bmodel     |         147.97  |
-|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |          14.51  |
-|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |           7.05  |
-|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |          27.43  |
-|   SE13-64   | CV84X6/yolov9c_fp32_1b.bmodel     |         496.46  |
-|   SE13-64   | CV84X6/yolov9c_fp16_1b.bmodel     |          46.56  |
-|   SE13-64   | CV84X6/yolov9c_int8_1b.bmodel     |          21.58  |
-|   SE13-64   | CV84X6/yolov9c_int8_4b.bmodel     |          85.22  |
+|   SE13-64   | CV84X6/yolov8s_fp32_1b.bmodel     |         106.22  |
+|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |          11.22  |
+|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |           5.70  |
+|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |          5.19  |
+|   SE13-64   | CV84X6/yolov9c_fp32_1b.bmodel     |         351.32  |
+|   SE13-64   | CV84X6/yolov9c_fp16_1b.bmodel     |          35.02  |
+|   SE13-64   | CV84X6/yolov9c_int8_1b.bmodel     |          16.84  |
+|   SE13-64   | CV84X6/yolov9c_int8_4b.bmodel     |          15.64  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
 2. `calculate time`已折算为平均每张图片的推理时间；
 3. SoC和PCIe的测试结果基本一致。
+4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（上传至 `YOLOv8_plus_seg/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上对比：用 `yolov8_bmcv.py` 跑 COCO val2017 的 1000 张图（掩码 AP），yolov8s、yolov9c 的 FP16 和 FP32 分割结果完全相同；INT8 重新校准后略有差异。FP32 模型为本次用新工具链重新编译，可在 SE13-64 上运行。实测的掩码 mAP（yolov8s FP16 0.330 / 0.506，yolov9c FP16 0.388 / 0.583）与精度表中的数值不同（重编前的模型实测结果相同），精度表未改动。INT8 4b 的 bmrt 耗时为平均每张图片的耗时。 6.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ### 6.2 程序运行性能

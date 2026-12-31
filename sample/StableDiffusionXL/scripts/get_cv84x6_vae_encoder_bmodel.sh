@@ -17,7 +17,7 @@ function gen_vae_encoder_bf16bmodel()
     model_deploy.py \
         --mlir vae_encoder.mlir \
         --quantize BF16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model vae_encoder_cv84x6_bf16.bmodel
 
     mv vae_encoder_cv84x6_bf16.bmodel $outdir/

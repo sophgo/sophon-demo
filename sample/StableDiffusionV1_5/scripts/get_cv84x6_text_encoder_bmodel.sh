@@ -1,5 +1,5 @@
 #!/bin/bash
-# CV84X6(bm1684x2) singlize bmodels: text_encoder F16 + unet/vae BF16
+# CV84X6 singlize bmodels: text_encoder F16 + unet/vae BF16
 # 注意: CV84X6 当前固件 F32 的 matmul/fc 会命中 mm1 断言, text_encoder 只能编 F16;
 #       unet/vae 为 BF16(与 BM1684X 的 F16 版本一致, 门外均为 fp32 接口)。
 model_dir=$(dirname $(readlink -f "$0"))
@@ -23,7 +23,7 @@ function gen_text_encoder_f16bmodel()
     model_deploy.py \
         --mlir encoder.mlir \
         --quantize F16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model text_encoder_cv84x6_f16.bmodel
 
     mv text_encoder_cv84x6_f16.bmodel $outdir/

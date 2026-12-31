@@ -100,7 +100,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP32 BModel的脚本，请注意修改`gen_fp32bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684/BM1684X/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684`等文件夹下生成`ppyoloe_fp32_1b.bmodel`文件，即转换好的FP32 BModel。
@@ -110,21 +110,21 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP16 BModel的脚本，请注意修改`gen_fp16bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x/bm1684x2
+./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x/cv84x6
 ```
 
-​执行上述命令会在`models/BM1684X/`等文件夹下生成`ppyoloe_fp16_1b.bmodel`文件，即转换好的FP16 BModel。指定`bm1684x2`时产物输出到`models/CV84X6/`。
+​执行上述命令会在`models/BM1684X/`等文件夹下生成`ppyoloe_fp16_1b.bmodel`文件，即转换好的FP16 BModel。指定`cv84x6`时产物输出到`models/CV84X6/`。
 
-> 注：CV84X6（cv184x SoC）编译命令为 `--chip bm1684x2`。ppYoloe 为纯卷积网络，CV84X6 上 FP32/FP16/INT8 均可用。
+> 注：CV84X6（cv184x SoC）编译命令为 `--chip cv84x6`。ppYoloe 为纯卷积网络，CV84X6 上 FP32/FP16/INT8 均可用。
 
 - 生成INT8 BModel
 ​本例程在`scripts`目录下提供了TPU-MLIR编译INT8 BModel的脚本，请注意修改`gen_int8bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X**），如：
 
 ```bash
-./scripts/gen_int8bmodel_mlir.sh bm1684x #bm1688/cv186x/bm1684x2
+./scripts/gen_int8bmodel_mlir.sh bm1684x #bm1688/cv186x/cv84x6
 ```
 
-​执行上述命令会在`models/BM1684X/`文件夹下生成`ppyoloe_int8_1b.bmodel`文件，即转换好的INT8 BModel。指定`bm1684x2`时产物输出到`models/CV84X6/`。
+​执行上述命令会在`models/BM1684X/`文件夹下生成`ppyoloe_int8_1b.bmodel`文件，即转换好的INT8 BModel。指定`cv84x6`时产物输出到`models/CV84X6/`。
 
 ## 5. 例程测试
 - [C++例程](./cpp/README.md)
@@ -188,6 +188,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 2. AP@IoU=0.5:0.95为area=all对应的指标；
 > 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13-64对应CV84X6；
 > 4. CV84X6 TPU 架构与 BM1684X 一致，FP32/FP16/INT8 精度与 SE7-32 相同（ppYoloe 为纯卷积网络，CV84X6 上 FP32 可用）。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP32/FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编后的模型在 SE13-64 上用 `ppyoloe_bmcv.py` 跑 val2017 的 1000 张图，FP32 和 FP16 均为 0.380 / 0.513，INT8 为 0.373 / 0.504，与上表一致；此前发布的 FP16 模型在同一块板、同一脚本下为 0.361 / 0.498，低于 FP32。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -212,9 +213,9 @@ bmrt_test --bmodel models/BM1684/ppyoloe_fp32_1b.bmodel
 | SE9-8           | CV186X/ppyoloe_fp32_1b.bmodel      |         119.66  |
 | SE9-8           | CV186X/ppyoloe_fp16_1b.bmodel      |          32.51  |
 | SE9-8           | CV186X/ppyoloe_int8_1b.bmodel      |           7.20  |
-| SE13-64          | CV84X6/ppyoloe_fp32_1b.bmodel      |          68.07  |
-| SE13-64          | CV84X6/ppyoloe_fp16_1b.bmodel      |           9.21  |
-| SE13-64          | CV84X6/ppyoloe_int8_1b.bmodel      |           5.09  |
+| SE13-64          | CV84X6/ppyoloe_fp32_1b.bmodel      |          49.05  |
+| SE13-64          | CV84X6/ppyoloe_fp16_1b.bmodel      |           7.26  |
+| SE13-64          | CV84X6/ppyoloe_int8_1b.bmodel      |           4.12  |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
@@ -262,9 +263,9 @@ bmrt_test --bmodel models/BM1684/ppyoloe_fp32_1b.bmodel
 |   SE13-64   | ppyoloe_opencv.py |      ppyoloe_fp32_1b.bmodel       |      3.13       |      57.76      |      75.20      |      13.78      |
 |   SE13-64   | ppyoloe_opencv.py |      ppyoloe_fp16_1b.bmodel       |      3.00       |      51.68      |      15.11      |      13.45      |
 |   SE13-64   | ppyoloe_opencv.py |      ppyoloe_int8_1b.bmodel       |      3.14       |      57.79      |      12.44      |      13.67      |
-|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_fp32_1b.bmodel       |      2.66       |      2.36       |      69.20      |      13.41      |
-|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_fp16_1b.bmodel       |      2.64       |      2.34       |      10.50      |      13.68      |
-|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_int8_1b.bmodel       |      2.59       |      2.32       |      6.43       |      14.30      |
+|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_fp32_1b.bmodel       |      2.66       |      2.36       |      49.37      |      13.41      |
+|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_fp16_1b.bmodel       |      2.64       |      2.34       |      8.07      |      13.68      |
+|   SE13-64   |  ppyoloe_bmcv.py  |      ppyoloe_int8_1b.bmodel       |      2.59       |      2.32       |      5.11       |      14.30      |
 
 > **测试说明**：  
 > 1. 时间单位均为毫秒(ms)，统计的时间均为平均每张图片处理的时间；

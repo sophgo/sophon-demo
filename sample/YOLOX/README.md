@@ -222,6 +222,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 2. 相同的程序、模型在SoC和PCIe上精度一致，batch_size=4和batch_size=1的模型精度一致，BM1688双核模型精度测试与单核模型精度一致；
 > 3. AP@IoU=0.5:0.95为area=all对应的指标；
 > 4. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的模型（上传至 `YOLOX/models_261230/YOLOX_CV84X6.tar.gz`）。新旧模型在 SE13-64 上对比：用 `yolox_opencv.py` 跑 COCO val2017 的 1000 张图，FP16 的检测结果完全相同（mAP 0.400 / 0.589）；INT8 重新校准后结果略有差异，mAP 为 0.393 / 0.582（重编前 0.396 / 0.584）。 7.1 节 SE13-64 行为重编后模型的实测值。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -257,9 +258,9 @@ bmrt_test --bmodel models/BM1684/yolox_s_fp32_1b.bmodel
 |   SE9-8    | CV186X/yolox_s_int8_4b.bmodel       |     20.09         |
 |   SE9-8    | CV186X/yolox_s_fp16_1b.bmodel       |     34.80         |
 |   SE9-8    | CV186X/yolox_s_fp32_1b.bmodel       |     154.24        |
-|   SE13-64  | CV84X6/yolox_s_fp16_1b.bmodel       |     11.01         |
-|   SE13-64  | CV84X6/yolox_s_int8_1b.bmodel       |     7.85          |
-|   SE13-64  | CV84X6/yolox_s_int8_4b.bmodel       |     7.55          |
+|   SE13-64  | CV84X6/yolox_s_fp16_1b.bmodel       |     8.36         |
+|   SE13-64  | CV84X6/yolox_s_int8_1b.bmodel       |     6.17          |
+|   SE13-64  | CV84X6/yolox_s_int8_4b.bmodel       |     5.79          |
 
 
 > **测试说明**：  

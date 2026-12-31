@@ -100,10 +100,10 @@ if [ ! -d "../models/CV84X6" ];
 then
     if [ $download_cv84x6 == 1 ]; then
         mkdir CV84X6
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/CV84X6/LightStereo-S-SceneFlow_fp32_1b.bmodel
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/CV84X6/LightStereo-S-SceneFlow_fp16_1b.bmodel
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/CV84X6/LightStereo-S-SceneFlow_int8_1b.bmodel
-        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/CV84X6/LightStereo-S-SceneFlow_int8_4b.bmodel
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/models_261230/LightStereo-S-SceneFlow_fp32_1b.bmodel
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/models_261230/LightStereo-S-SceneFlow_fp16_1b.bmodel
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/models_261230/LightStereo-S-SceneFlow_int8_1b.bmodel
+        python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/models_261230/LightStereo-S-SceneFlow_int8_4b.bmodel
         mv LightStereo-S-SceneFlow_*.bmodel CV84X6/
         echo "models/CV84X6 download!"
     fi
@@ -149,7 +149,7 @@ if [ ! -d "../models/onnx" ];
 then
     if [ $download_onnx == 1 ]; then
         python3 -m dfss --url=open@sophgo.com:sophon-demo/LightStereo/onnx.tar.gz
-        tar xvf onnx.tar.gz && rm onnx.tar.gz
+        mkdir -p ../models/onnx && tar xvf onnx.tar.gz -C ../models/onnx && rm onnx.tar.gz
         echo "models/onnx download!"
     fi
 else

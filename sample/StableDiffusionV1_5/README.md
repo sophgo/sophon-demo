@@ -197,6 +197,7 @@ cd scripts
 |   SE13-64    |    text2img   |   text_encoder f16 + singlize unet/vae_decoder bf16    |      54.64      |    23969.18    |     1293.28      |
 
 > **注**: SE13-64对应CV84X6，当前只支持singlize文生图；multilize/controlnet模型暂不支持。
+> 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 singlize 模型（text_encoder F16，unet、vae_decoder、vae_encoder BF16），上传至 `Stable_diffusion_v1_5/models_261230/CV84X6.tar.gz`；`scripts/get_cv84x6_*.sh` 的 `--chip` 由 `bm1684x2` 改为 `cv84x6`（TPU-MLIR 1.30 起 `model_deploy` 不再接受 `bm1684x2`）。在 SE13-64 上固定随机种子后，新旧模型用同一提示词生成的 512×512 图像逐像素相同。
 
 ## 6. FAQ
 [常见问题解答](../../docs/FAQ.md)

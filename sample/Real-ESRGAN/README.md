@@ -147,6 +147,7 @@ chmod -R +x scripts/
 > 2. SE13-64对应CV84X6，当前固件codegen不支持FP32，测试使用FP16/INT8模型；
 > 3. 早期版本bmcv.soc在000000000081.jpg上PSNR偏低（23.53），经定位为CV84X6硬件JPEG解码器固件失真（C++例程`cv::imread`走VPU硬解码路径）；libsophon 0.4.13修复该固件问题后复测，081.jpg PSNR恢复至36.76，bmcv.soc平均PSNR（36.76）与opencv.py（36.80）基本一致；
 > 4. 图片分辨率对PSNR影响较大，不同测试图片可能存在较大差异。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `real_esrgan_opencv.py` 和 `real_esrgan_bmcv.py` 处理上述 4 张图，输出相对 ONNX FP32 参考的 PSNR 逐张一致（OpenCV 例程：FP16 47.72 dB，INT8 37.32 dB）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -169,9 +170,9 @@ bmrt_test --bmodel models/BM1684X/
 |   SE9-16    | BM1688/real_esrgan_int8_1b.bmodel  |         115.69  |
 |   SE9-16    | BM1688/real_esrgan_int8_4b.bmodel  |         114.72  |
 |   SE9-16    | BM1688/real_esrgan_int8_4b_2core.bmodel|          64.63  |
-|   SE13-64   | CV84X6/real_esrgan_fp16_1b.bmodel |         189.85  |
-|   SE13-64   | CV84X6/real_esrgan_int8_1b.bmodel |          85.48  |
-|   SE13-64   | CV84X6/real_esrgan_int8_4b.bmodel |         340.50  |
+|   SE13-64   | CV84X6/real_esrgan_fp16_1b.bmodel |         146.65  |
+|   SE13-64   | CV84X6/real_esrgan_int8_1b.bmodel |          63.10  |
+|   SE13-64   | CV84X6/real_esrgan_int8_4b.bmodel |         250.64  |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；

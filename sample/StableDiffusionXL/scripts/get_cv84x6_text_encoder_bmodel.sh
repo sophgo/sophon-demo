@@ -31,7 +31,7 @@ function gen_text_encoder_1_f16bmodel()
     model_deploy.py \
         --mlir text_encoder_1.mlir \
         --quantize F16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model text_encoder_1_cv84x6_f16.bmodel
 
     mv text_encoder_1_cv84x6_f16.bmodel $outdir/
@@ -42,7 +42,7 @@ function gen_text_encoder_2_f16bmodel()
     model_deploy.py \
         --mlir text_encoder_2.mlir \
         --quantize F16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model text_encoder_2_cv84x6_f16.bmodel
 
     mv text_encoder_2_cv84x6_f16.bmodel $outdir/

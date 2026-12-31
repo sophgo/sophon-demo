@@ -260,6 +260,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 2. AP@IoU=0.5:0.95为area=all对应的指标；
 3. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X。
 4. CV84X6（cv184x SoC）与BM1684X(SE7-32) TPU架构相同，FP16/INT8精度一致；当前固件不支持FP32，仅提供FP16/INT8。
+5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `YOLOv7/models_261230/CV84X6.7z`）。新旧模型在 SE13-64 上用 `yolov7_opencv.py` 跑 COCO val2017 的 1000 张图：FP16 的检测结果完全相同（mAP 0.412 / 0.529）；INT8 重新校准后 mAP 为 0.411 / 0.525（重编前 0.377 / 0.521）。7.1 节 SE13-64 行为重编后模型的实测值（已折算为平均每张图片）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -293,9 +294,9 @@ bmrt_test --bmodel models/BM1684/yolov7_v0.1_3output_fp32_1b.bmodel
 |   SE9-8     | CV186X/yolov7_v0.1_3output_fp16_1b.bmodel       | 123.22             |
 |   SE9-8     | CV186X/yolov7_v0.1_3output_int8_1b.bmodel       | 33.50              |
 |   SE9-8     | CV186X/yolov7_v0.1_3output_int8_4b.bmodel       | 33.01              |
-|   SE13-64   | CV84X6/yolov7_v0.1_3output_fp16_1b.bmodel       | 35.44              |
-|   SE13-64   | CV84X6/yolov7_v0.1_3output_int8_1b.bmodel       | 16.45              |
-|   SE13-64   | CV84X6/yolov7_v0.1_3output_int8_4b.bmodel       | 16.00              |
+|   SE13-64   | CV84X6/yolov7_v0.1_3output_fp16_1b.bmodel       | 27.72              |
+|   SE13-64   | CV84X6/yolov7_v0.1_3output_int8_1b.bmodel       | 16.04              |
+|   SE13-64   | CV84X6/yolov7_v0.1_3output_int8_4b.bmodel       | 15.36              |
 
 
 > **测试说明**：

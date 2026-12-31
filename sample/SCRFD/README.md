@@ -109,7 +109,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP32 BModel的脚本，请注意修改`gen_fp32bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/CV84X6/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x
+./scripts/gen_fp32bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684`等文件夹下生成`scrfd_10g_kps_fp32_1b.bmodel`文件，即转换好的FP32 BModel。
@@ -119,7 +119,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP16 BModel的脚本，请注意修改`gen_fp16bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/CV84X6/BM1688/CV186X**），如：
 
 ```bash
-./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x
+./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684X/`等文件夹下生成`scrfd_10g_kps_fp16_1b.bmodel`文件，即转换好的FP16 BModel。
@@ -129,7 +129,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了量化INT8 BModel的脚本，请注意修改`gen_int8bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，在执行时输入BModel的目标平台（**支持BM1684X/CV84X6/BM1688/CV186X**），如：
 
 ```shell
-./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x
+./scripts/gen_int8bmodel_mlir.sh bm1684 #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​上述脚本会在`models/BM1684`等文件夹下生成`scrfd_10g_kps_int8_1b.bmodel`等文件，即转换好的INT8 BModel。
@@ -263,6 +263,7 @@ python3 evaluation.py --pred ./prediction_dir --gt ground_truth
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. SE13系列对应CV84X6，其TPU与BM1684X(SE7系列)相同，模型推理精度一致；
+> 3. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/FP32 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后两个模型在 SE13-64 上用 `scrfd_opencv.py` 跑 `datasets/WIDER_val`（conf_thresh=0.5，nms_thresh=0.5），预测结果文件完全相同，`tools/evaluation.py` 的结果均为 Easy 0.907、Medium 0.866、Hard 0.587（FP16 与 FP32 一致）。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -283,8 +284,8 @@ bmrt_test --bmodel models/BM1684X/scrfd_10g_kps_fp32_1b.bmodel
 |   SE7-32    | BM1684X/scrfd_10g_kps_fp32_1b.bmodel       |           34.830 |
 |   SE7-32    | BM1684X/scrfd_10g_kps_int8_1b.bmodel       |            2.645 |
 |   SE7-32    | BM1684X/scrfd_10g_kps_int8_4b.bmodel       |            2.537 |
-|   SE13-64    | CV84X6/scrfd_10g_kps_fp16_1b.bmodel     |            7.19  |
-|   SE13-64    | CV84X6/scrfd_10g_kps_fp32_1b.bmodel     |           98.95  |
+|   SE13-64    | CV84X6/scrfd_10g_kps_fp16_1b.bmodel     |            5.61  |
+|   SE13-64    | CV84X6/scrfd_10g_kps_fp32_1b.bmodel     |           70.12  |
 |   SE9-16    | BM1688/scrfd_10g_kps_fp16_1b.bmodel        |           45.524 |
 |   SE9-16    | BM1688/scrfd_10g_kps_fp16_1b_2core.bmodel  |           31.586 |
 |   SE9-16    | BM1688/scrfd_10g_kps_fp32_1b.bmodel        |          323.095 |

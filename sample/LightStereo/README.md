@@ -223,7 +223,7 @@ python3 eval.py --gt_path ../datasets/KITTI12/training/ --results_path ../python
 
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
-> 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE13系列对应CV84X6，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
+> 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE13系列对应CV84X6，CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，新旧模型在KITTI12上的D1相同，上表bmrt_test数据为每张图片的推理时间；SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
 
 ## 6. 性能测试
 ### 6.1 bmrt_test
@@ -241,10 +241,10 @@ bmrt_test --bmodel models/BM1684X/LightStereo-S-SceneFlow_fp16_1b.bmodel
 |   SE7-32    | BM1684X/LightStereo-S-SceneFlow_fp16_1b.bmodel|          27.35  |
 |   SE7-32    | BM1684X/LightStereo-S-SceneFlow_int8_1b.bmodel|          23.51  |
 |   SE7-32    | BM1684X/LightStereo-S-SceneFlow_int8_4b.bmodel|          22.78  |
-|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_fp32_1b.bmodel|         186.90  |
-|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_fp16_1b.bmodel|          53.25  |
-|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_int8_1b.bmodel|          45.18  |
-|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_int8_4b.bmodel|          43.83  |
+|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_fp32_1b.bmodel|         134.20  |
+|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_fp16_1b.bmodel|          33.02  |
+|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_int8_1b.bmodel|          27.30  |
+|   SE13-64   | CV84X6/LightStereo-S-SceneFlow_int8_4b.bmodel|          26.05  |
 |   SE9-16    | BM1688/LightStereo-S-SceneFlow_fp32_1b.bmodel|         321.78  |
 |   SE9-16    | BM1688/LightStereo-S-SceneFlow_fp16_1b.bmodel|          75.31  |
 |   SE9-16    | BM1688/LightStereo-S-SceneFlow_int8_1b.bmodel|          48.60  |
@@ -279,10 +279,10 @@ bmrt_test --bmodel models/BM1684X/LightStereo-S-SceneFlow_fp16_1b.bmodel
 |   SE7-32    |lightstereo_bmcv.soc|LightStereo-S-SceneFlow_fp16_1b.bmodel|      50.02      |      3.68       |      27.53      |      1.86       |
 |   SE7-32    |lightstereo_bmcv.soc|LightStereo-S-SceneFlow_int8_1b.bmodel|      50.05      |      2.26       |      23.76      |      1.86       |
 |   SE7-32    |lightstereo_bmcv.soc|LightStereo-S-SceneFlow_int8_4b.bmodel|      49.93      |      2.15       |      23.43      |      1.89       |
-|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_fp32_1b.bmodel|      54.63      |     154.33      |     210.80      |      0.04       |
-|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_fp16_1b.bmodel|      54.77      |     153.92      |      76.75      |      0.04       |
-|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_int8_1b.bmodel|      54.87      |     153.86      |      68.75      |      0.04       |
-|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_int8_4b.bmodel|      54.40      |     150.45      |      66.33      |      0.02       |
+|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_fp32_1b.bmodel|      54.63      |     154.33      |     146.70      |      0.04       |
+|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_fp16_1b.bmodel|      54.77      |     153.92      |      48.46      |      0.04       |
+|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_int8_1b.bmodel|      54.87      |     153.86      |      42.83      |      0.04       |
+|   SE13-64   |lightstereo_opencv.py|LightStereo-S-SceneFlow_int8_4b.bmodel|      54.40      |     150.45      |      39.64      |      0.02       |
 |   SE13-64   |lightstereo_bmcv.py|LightStereo-S-SceneFlow_fp32_1b.bmodel|      67.32      |      5.95       |     189.45      |      0.05       |
 |   SE13-64   |lightstereo_bmcv.py|LightStereo-S-SceneFlow_fp16_1b.bmodel|      67.43      |      5.95       |      55.74      |      0.05       |
 |   SE13-64   |lightstereo_bmcv.py|LightStereo-S-SceneFlow_int8_1b.bmodel|      67.23      |      5.95       |      47.69      |      0.05       |

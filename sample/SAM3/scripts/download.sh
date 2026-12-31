@@ -50,7 +50,7 @@ then
     unzip BM1688_504.zip -d ../models
     rm BM1688_504.zip
 
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/SAM3/CV84X6_504.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/SAM3/models_261230/CV84X6_504.zip
     unzip CV84X6_504.zip -d ../models
     rm CV84X6_504.zip
 

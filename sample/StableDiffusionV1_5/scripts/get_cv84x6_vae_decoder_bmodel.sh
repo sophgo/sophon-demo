@@ -1,5 +1,5 @@
 #!/bin/bash
-# CV84X6(bm1684x2) vae_decoder: BF16, 输入 [[1,4,64,64]]
+# CV84X6 vae_decoder: BF16, 输入 [[1,4,64,64]]
 model_dir=$(dirname $(readlink -f "$0"))
 outdir=../models/CV84X6/singlize/
 
@@ -21,7 +21,7 @@ function gen_vae_decoder_bf16bmodel()
     model_deploy.py \
         --mlir vae_decoder.mlir \
         --quantize BF16 \
-        --chip bm1684x2 \
+        --chip cv84x6 \
         --model vae_decoder_cv84x6_bf16.bmodel
 
     mv vae_decoder_cv84x6_bf16.bmodel $outdir/

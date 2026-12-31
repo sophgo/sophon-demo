@@ -147,6 +147,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 3. AP@IoU=0.5:0.95为area=all对应的指标；
 > 4. 本例程使用v2权重（`yolov8s-worldv2.pt`），BModel文件名带`_v2_`以与v1区分，避免混用。
 > 5. SE13-64(SE13系列/CV84X6)的TPU与SE7-32(BM1684X)精度一致，SE13-64精度值引用SE7-32结果。
+> 6. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型和 CLIP 文本编码器（上传至 `YOLO_world_v2/models_261230/CV84X6.tar.gz`）。新旧模型在 SE13-64 上用 `yoloworld_opencv.py`（类别 person、car、dog、cat）处理 4 张测试图，FP16 的检测结果完全相同，INT8 重新校准后结果略有差异。7.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ## 7. 性能测试
@@ -165,9 +166,9 @@ bmrt_test --bmodel models/BM1684X/yoloworld_v2_fp16_1b.bmodel --devid 0
 |   SE7-32    | BM1684X/yoloworld_v2_fp16_1b.bmodel   |           6.87  |
 |   SE7-32    | BM1684X/yoloworld_v2_int8_1b.bmodel   |           4.41  |
 |   SE7-32    | BM1684X/clip_text_vitb32_bm1684x_f16_1b.bmodel|          4.37  |
-|   SE13-64  | CV84X6/yoloworld_v2_fp16_1b.bmodel  |          16.02  |
-|   SE13-64  | CV84X6/yoloworld_v2_int8_1b.bmodel  |          11.42  |
-|   SE13-64  | CV84X6/clip_text_vitb32_cv84x6_f16_1b.bmodel|          6.01  |
+|   SE13-64  | CV84X6/yoloworld_v2_fp16_1b.bmodel  |          10.66  |
+|   SE13-64  | CV84X6/yoloworld_v2_int8_1b.bmodel  |          7.24  |
+|   SE13-64  | CV84X6/clip_text_vitb32_cv84x6_f16_1b.bmodel|          4.81  |
 > **测试说明**：
 > 1. `clip_text`为一次性文本编码（按类集摊销，不计入每图耗时）；
 > 2. 性能测试结果具有一定的波动性；

@@ -247,7 +247,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/person_keypoints_val2017_1000
 3. 本例程未提供arm PCIe平台测试结果。
 4. BM1688 num_core=2的模型与num_core=1的模型精度基本一致；
 5. `tpu_kernel_xxx`相关的后处理优化**仅支持1684x**,将OpenPose part nms使用TPU实现，提高性能；
-6. SE13系列对应CV84X6，本表测试平台为SE13-64；`cpu_opt`后处理优化尚未在SE13-64上测试；
+6. SE13系列对应CV84X6，本表测试平台为SE13-64；CV84X6的BModel已于20261230用TPU-MLIR `1.30b0.post20261216`重新编译，新旧模型的检测结果一致，上表SE13-64的bmrt_test数据为新模型实测值；`cpu_opt`后处理优化尚未在SE13-64上测试；
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -276,12 +276,12 @@ bmrt_test --bmodel models/BM1684/pose_coco_fp32_1b.bmodel
 |   SE9-16    | BM1688/pose_coco_fp16_1b_2core.bmodel |  128.3   |
 |   SE9-16    | BM1688/pose_coco_int8_1b_2core.bmodel |  39.1    |
 |   SE9-16    | BM1688/pose_coco_int8_4b_2core.bmodel |  21.7    |
-|   SE13-64   | CV84X6/pose_coco_fp32_1b.bmodel|    846.95   |
-|   SE13-64   | CV84X6/pose_coco_fp16_1b.bmodel|     51.4    |
-|   SE13-64   | CV84X6/pose_coco_int8_1b.bmodel|     27.4    |
-|   SE13-64   | CV84X6/pose_coco_int8_4b.bmodel|     26.5    |
-|   SE13-64   | CV84X6/pose_body_25_fp32_1b.bmodel |  534.2  |
-|   SE13-64   | CV84X6/pose_body_25_fp16_1b.bmodel |   32.2  |
+|   SE13-64   | CV84X6/pose_coco_fp32_1b.bmodel|    596.79  |
+|   SE13-64   | CV84X6/pose_coco_fp16_1b.bmodel|     36.49  |
+|   SE13-64   | CV84X6/pose_coco_int8_1b.bmodel|     19.55  |
+|   SE13-64   | CV84X6/pose_coco_int8_4b.bmodel|     18.78  |
+|   SE13-64   | CV84X6/pose_body_25_fp32_1b.bmodel |  377.04  |
+|   SE13-64   | CV84X6/pose_body_25_fp16_1b.bmodel |   23.04  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
@@ -332,10 +332,10 @@ bmrt_test --bmodel models/BM1684/pose_coco_fp32_1b.bmodel
 | SRM1-20     | openpose_bmcv.pcie | pose_coco_fp16_1b.bmodel |      24.05      |      1.05       |      24.00      |     568.50      |
 | SRM1-20     | openpose_bmcv.pcie | pose_coco_int8_1b.bmodel |      24.47      |      1.05       |      11.94      |     559.89      |
 | SRM1-20     | openpose_bmcv.pcie | pose_coco_int8_4b.bmodel |      23.98      |      0.81       |      11.64      |     558.54      |
-| SE13-64      | openpose_opencv.py | pose_coco_fp32_1b.bmodel |  9.22   |  8.21  | 849.36  | 3308.04  |
-| SE13-64      | openpose_opencv.py | pose_coco_fp16_1b.bmodel |  9.15   |  8.15  | 53.78   | 3299.03  |
-| SE13-64      | openpose_opencv.py | pose_coco_int8_1b.bmodel |  9.19   |  8.17  | 29.79   | 3294.42  |
-| SE13-64      | openpose_opencv.py | pose_coco_int8_4b.bmodel |  9.01   |  8.18  | 28.47   | 3283.43  |
+| SE13-64      | openpose_opencv.py | pose_coco_fp32_1b.bmodel |  9.22   |  8.21  | 596.13  | 3308.04  |
+| SE13-64      | openpose_opencv.py | pose_coco_fp16_1b.bmodel |  9.15   |  8.15  | 38.12   | 3299.03  |
+| SE13-64      | openpose_opencv.py | pose_coco_int8_1b.bmodel |  9.19   |  8.17  | 21.21   | 3294.42  |
+| SE13-64      | openpose_opencv.py | pose_coco_int8_4b.bmodel |  9.01   |  8.18  | 20.40   | 3283.43  |
 | SE13-64      | openpose_bmcv.soc  | pose_coco_fp32_1b.bmodel |  4.60   |  0.79  | 846.89  | 426.79   |
 | SE13-64      | openpose_bmcv.soc  | pose_coco_fp16_1b.bmodel |  4.53   |  0.78  | 51.35   | 427.93   |
 | SE13-64      | openpose_bmcv.soc  | pose_coco_int8_1b.bmodel |  4.59   |  0.79  | 27.37   | 422.50   |

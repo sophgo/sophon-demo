@@ -72,6 +72,8 @@ CV84X6（SE13-64）使用`scripts/gen_fp16bmodel_mlir.sh cv84x6`编译（BF16）
 - predictor必须编译为**静态**shape模型：`--dynamic`下的大序列LSTM codegen会挂死cv84x6 TPU驱动（见`tools/export_onnx.py`，导出时已去掉pad-mask使静态编译可行）；推理时将enc_out补零到1100帧后再送入，并把us_alphas切片回3T；
 - encoder/decoder为`--dynamic`编译，需`--disable_layer_group`；
 - CV84X6当前固件codegen不支持FP32，使用BF16。
+- 使用 TPU-MLIR `1.30b0.post20261216` 编译时，decoder 的 MLIR 仿真结果与 onnxruntime 参考的对比有 95/224 个切片低于 0.99 的相似度阈值，脚本在 `model_transform` 中加入 `--not_inference` 跳过该对比，编译出的模型请在板端用例程验证；
+- 导出 ONNX 时，ModelScope 上的模型目录名为 `iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch`；torch 2.11 默认使用的新导出器依赖 onnxscript（需要 NumPy 2），在 NumPy 1.x 环境中需改用旧导出器（`torch.onnx.export(..., dynamo=False)`）。
 
 ## 5. 例程测试
 
@@ -128,6 +130,7 @@ python3 seaco_paraformer.py --model_dir ../models/BM1684X --input ../model/examp
 > 4. FP32精度应与PyTorch参考模型完全一致；
 > 5. SE13-64（CV84X6）当前固件codegen不支持FP32，使用BF16模型；
 > 6. SE13-64板端实测（asr_example.wav，4.52s）：python识别"欢迎大家来到么哒社区进行体验"，C++识别"欢迎大家来到moda社区进行体验"，与PyTorch参考仅"么哒/moda"一处差异（BF16数值漂移导致encoder的token_num 16 vs 15），其余token及词级时间戳一致（±20ms内）；热词测试wav（6.52s，"国务院发展研究中心市场经济研究所副所长邓玉松认为"）python与C++识别结果完全一致；
+> 7. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 BF16 模型（上传至 `models_261230/CV84X6.zip`，顶层目录为 `CV84X6/`），onnx 由 `tools/export_onnx.py` 从 ModelScope 模型重新导出。新模型在 SE13-64 上用 `seaco_paraformer.py` 处理 asr_example.wav，识别结果为"欢迎大家来到么哒社区进行体验"，带词级时间戳，与第 6 条的 Python 例程结果一致。此前发布的 CV84X6 predictor 带有 `enc_len` 输入，与当前例程的调用方式不一致，已随本次更新替换。
 
 ## 7. 性能测试
 

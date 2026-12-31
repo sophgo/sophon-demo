@@ -187,6 +187,7 @@ python3 tools/eval_imagenet.py --gt_path datasets/imagenet_val_1k/label.txt --re
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE13系列对应CV84X6，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X。SE13-64与SE7-32搭载相同的TPU，模型推理精度一致；
+> 3. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `YOLOv8_plus_cls/models_261230/CV84X6.tar.gz`）。新模型用 `yolov8_bmcv.py` 处理 imagenet_val_1k 的 1000 张图，FP16 的准确率为 71.3%，INT8（1b、4b）均为 69.3%；重编前的 INT8 4b 模型为 69.2%，精度表中 `yolov8_bmcv.py` 的三行已按新模型更新。此前发布的 CV84X6 压缩包不完整（FP16 模型文件被截断），FP16 模型没有与旧模型对比。6.1 节 SE13-64 行为重编后模型的实测值。
 
 
 ## 6. 性能测试
@@ -214,9 +215,9 @@ bmrt_test --bmodel models/BM1684X/yolov8s_fp32_1b.bmodel
 |   SE9-8    | CV186X/yolov8s_fp16_1b.bmodel      |           4.07  |
 |   SE9-8    | CV186X/yolov8s_int8_1b.bmodel      |           2.26  |
 |   SE9-8    | CV186X/yolov8s_int8_4b.bmodel      |           0.90  |
-|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |           1.23  |
-|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |           0.80  |
-|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |           1.66  |
+|   SE13-64   | CV84X6/yolov8s_fp16_1b.bmodel     |           1.05  |
+|   SE13-64   | CV84X6/yolov8s_int8_1b.bmodel     |           0.74  |
+|   SE13-64   | CV84X6/yolov8s_int8_4b.bmodel     |           1.44  |
 
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
@@ -258,9 +259,9 @@ bmrt_test --bmodel models/BM1684X/yolov8s_fp32_1b.bmodel
 |   SE13-64   |  yolov8_bmcv.py   |      yolov8s_int8_1b.bmodel       |      1.56       |      0.74       |      0.98       |      0.12       |
 |   SE13-64   |  yolov8_bmcv.soc  |      yolov8s_fp16_1b.bmodel       |      1.04       |      0.52       |      0.60       |      0.11       |
 |   SE13-64   |  yolov8_bmcv.soc  |      yolov8s_int8_1b.bmodel       |      1.03       |      0.52       |      0.40       |      0.11       |
-|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_fp16_1b.bmodel       | 71.80 |
-|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_int8_1b.bmodel       | 69.50 |
-|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_int8_4b.bmodel       | 69.50 |
+|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_fp16_1b.bmodel       | 71.30 |
+|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_int8_1b.bmodel       | 69.30 |
+|   SE13-64   |  yolov8_bmcv.py   |      yolov8s_int8_4b.bmodel       | 69.30 |
 |   SE13-64   |  yolov8_bmcv.soc  |      yolov8s_fp16_1b.bmodel       | 68.70 |
 |   SE13-64   |  yolov8_bmcv.soc  |      yolov8s_int8_1b.bmodel       | 63.00 |
 |   SE13-64   |  yolov8_bmcv.soc  |      yolov8s_int8_4b.bmodel       | 63.00 |

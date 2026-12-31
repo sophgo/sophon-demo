@@ -184,15 +184,23 @@ bmrt_test --bmodel models/BM1684X/decode_bmodel/SAM-ViT-B_auto_decoder_fp32_1b.b
 |   SE7-32 | SAM-ViT-B_decoder_single_mask_fp16_1b.bmodel | 0.005             |
 |   SE7-32 | SAM-ViT-B_decoder_single_mask_fp32_1b.bmodel | 0.026             |
 |   SE7-32 | SAM-ViT-B_auto_decoder_fp32_1b.bmodel        | 1.503             |
-|   SE13-64 | SAM-ViT-B_embedding_fp16_1b.bmodel           | 0.402             |
-|   SE13-64 | SAM-ViT-B_decoder_multi_mask_fp16_1b.bmodel  | 0.028             |
-|   SE13-64 | SAM-ViT-B_decoder_single_mask_fp16_1b.bmodel | 0.028             |
+|   SE13-64 | SAM-ViT-B_embedding_fp16_1b.bmodel           | 0.352             |
+|   SE13-64 | SAM-ViT-B_decoder_multi_mask_fp16_1b.bmodel  | 0.016             |
+|   SE13-64 | SAM-ViT-B_decoder_single_mask_fp16_1b.bmodel | 0.015             |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
 > 2. `calculate time`已折算为平均每张图片的推理时间；
 > 3. SoC和PCIe的测试结果基本一致；
 > 4. SE13系列为CV84X6平台，目前仅提供fp16 bmodel（fp32/int8编译受限，见第4节说明）。
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用相同的输入对比，并以 ONNX FP32 输出为参考：embedding 与 FP32 的最大偏差均为 0.018，新旧一致；decoder 的 FP16 结果与旧模型不完全相同，`sam_opencv.py` 在 truck.jpg 上点提示和框提示得到的置信度最高的 mask 与旧模型基本逐像素一致，decoder 输出相对 FP32 的偏差见下表（输入相同的 embedding 和提示）。
+>
+> | 模型 | 指标 | 重编后 | 旧模型 |
+> | ---- | ---- | ------ | ------ |
+> | decoder_multi_mask_fp16 | low_res_masks 与 FP32 输出的交并比（3 个 mask 合并统计） | 0.991 | 0.997 |
+> | decoder_multi_mask_fp16 | iou_predictions 平均绝对误差 | 0.032 | 0.009 |
+> | decoder_single_mask_fp16 | low_res_masks 与 FP32 输出的交并比 | 1.000 | 1.000 |
+> | decoder_single_mask_fp16 | iou_predictions 平均绝对误差 | 0.024 | 0.003 |
 
 ### 6.2 程序运行性能
 参考[Python例程](python/README.md)运行程序，并查看统计的解码时间、预处理时间、推理时间、后处理时间。目前SAM_VIT仅支持1 batch的fp32和int8模型。

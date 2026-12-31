@@ -151,8 +151,8 @@ bmrt_test --bmodel models/CV84X6/ram_fp16_1b.bmodel
 |   SE7-32    | BM1684X/ram_fp32_1b.bmodel         |         588.41  |
 |   SE7-32    | BM1684X/ram_fp16_1b.bmodel         |          72.64  |
 |   SE7-32    | BM1684X/ram_int8_1b.bmodel         |          45.43  |
-|   SE13-64   | CV84X6/ram_fp16_1b.bmodel        |         140.60  |
-|   SE13-64   | CV84X6/ram_int8_1b.bmodel        |         68.14   |
+|   SE13-64   | CV84X6/ram_fp16_1b.bmodel        |         115.69  |
+|   SE13-64   | CV84X6/ram_int8_1b.bmodel        |         60.57   |
 
 > **测试说明**：
 1. 性能测试结果具有一定的波动性；
@@ -169,8 +169,8 @@ bmrt_test --bmodel models/CV84X6/ram_fp16_1b.bmodel
 |   SE7-32    |   ram_pillow.py   |        ram_fp32_1b.bmodel         |      7.39       |     290.23      |     591.03      |      0.76       |
 |   SE7-32    |   ram_pillow.py   |        ram_fp16_1b.bmodel         |      3.87       |     285.66      |      75.17      |      0.77       |
 |   SE7-32    |   ram_pillow.py   |        ram_int8_1b.bmodel         |      5.64       |     286.11      |      46.20      |      0.78       |
-|   SE13-64   |   ram_pillow.py   |        ram_fp16_1b.bmodel         |     10.13       |     345.88      |     141.71      |      0.88       |
-|   SE13-64   |   ram_pillow.py   |        ram_int8_1b.bmodel         |     11.45       |     350.46      |     69.26       |      0.83       |
+|   SE13-64   |   ram_pillow.py   |        ram_fp16_1b.bmodel         |     10.13       |     345.88      |     110.67      |      0.88       |
+|   SE13-64   |   ram_pillow.py   |        ram_int8_1b.bmodel         |     11.45       |     350.46      |     55.03       |      0.83       |
 
 > **测试说明**：
 > 1. 时间单位均为毫秒(ms)，统计的时间均为平均每张图片处理的时间；
@@ -178,6 +178,7 @@ bmrt_test --bmodel models/CV84X6/ram_fp16_1b.bmodel
 > 3. SE5-16/SE7-32的主控处理器均为8核CA53@2.3GHz，SE9-16为8核CA53@1.6GHz，PCIe上的性能由于处理器的不同可能存在较大差异；
 > 4. 图片分辨率对解码时间影响较大，推理结果对后处理时间影响较大，不同的测试图片可能存在较大差异，不同的阈值对后处理时间影响较大；
 > 5. SE13系列对应CV84X6。 
+> 6. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后两个模型在 SE13-64 上用 `ram_pillow.py` 处理 4 张测试图，FP16 识别出的标签完全相同；INT8 每张图的标签数相差不超过 1 个（阈值附近的标签差异）。
 
 ## 8. FAQ
 请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。

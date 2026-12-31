@@ -166,6 +166,7 @@ python3 eval.py --input_pairs ../datasets/scannet_sample_pairs_with_gt.txt --res
 > **测试说明**：  
 > 1. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 2. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE5系列对应BM1684，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X，SE13系列对应CV84X6；
+> 3. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 superpoint FP32/FP16 和 superglue FP16 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后三个模型在 SE13-64 上输入相同的测试数据（`datasets/superpoint_test_input/1160sat.npy`、`datasets/superglue_test_input/1160fli_1160sat.npz`），输出完全一致，精度表不变。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -198,9 +199,9 @@ bmrt_test --bmodel models/BM1684X/superpoint_fp32_1b.bmodel
 |   SE9-8    | CV186X/superpoint_fp16_1b.bmodel   |          41.51  |
 |   SE9-8    | CV186X/superglue_fp32_1b_iter20_1024.bmodel|         667.09  |
 |   SE9-8    | CV186X/superglue_fp16_1b_iter20_1024.bmodel|         179.36  |
-|   SE13-64    | CV84X6/superpoint_fp32_1b.bmodel  |         136.55  |
-|   SE13-64    | CV84X6/superpoint_fp16_1b.bmodel  |          14.09  |
-|   SE13-64    | CV84X6/superglue_fp16_1b_iter20_1024.bmodel|    53.48  |
+|   SE13-64    | CV84X6/superpoint_fp32_1b.bmodel  |         97.24  |
+|   SE13-64    | CV84X6/superpoint_fp16_1b.bmodel  |          10.46  |
+|   SE13-64    | CV84X6/superglue_fp16_1b_iter20_1024.bmodel|    43.19  |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；

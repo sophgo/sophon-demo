@@ -266,7 +266,7 @@ cat online_wer | grep "Overall"
 | SE13-64      | wenet.py           | wenet_encoder_streaming_fp16.bmodel + wenet_decoder_fp16.bmodel        |    1.870% |
 | SE13-64      | wenet.soc          | wenet_encoder_streaming_fp16.bmodel                                    |    2.550% |
 | SE13-64      | wenet.soc          | wenet_encoder_streaming_fp16.bmodel + wenet_decoder_fp16.bmodel        |    1.870% |
-| SE13-64      | wenet.py           | wenet_encoder_streaming_int8.bmodel                                    |    2.770% |
+| SE13-64      | wenet.py           | wenet_encoder_streaming_int8.bmodel                                    |    2.700% |
 | SE13-64      | wenet.py           | wenet_encoder_streaming_int8.bmodel + wenet_decoder_int8.bmodel        |    2.100% |
 | SE13-64      | wenet.soc          | wenet_encoder_streaming_int8.bmodel                                    |    2.920% |
 | SE13-64      | wenet.soc          | wenet_encoder_streaming_int8.bmodel + wenet_decoder_int8.bmodel        |    2.020% |
@@ -274,7 +274,7 @@ cat online_wer | grep "Overall"
 | SE13-64      | wenet.py           | wenet_encoder_non_streaming_fp16.bmodel + wenet_decoder_fp16.bmodel    |    1.650% |
 | SE13-64      | wenet.soc          | wenet_encoder_non_streaming_fp16.bmodel                                |    2.020% |
 | SE13-64      | wenet.soc          | wenet_encoder_non_streaming_fp16.bmodel + wenet_decoder_fp16.bmodel    |    1.650% |
-| SE13-64      | wenet.py           | wenet_encoder_non_streaming_int8.bmodel                                |    2.400% |
+| SE13-64      | wenet.py           | wenet_encoder_non_streaming_int8.bmodel                                |    2.470% |
 | SE13-64      | wenet.py           | wenet_encoder_non_streaming_int8.bmodel + wenet_decoder_int8.bmodel    |    1.650% |
 | SE13-64      | wenet.soc          | wenet_encoder_non_streaming_int8.bmodel                                |    2.550% |
 | SE13-64      | wenet.soc          | wenet_encoder_non_streaming_int8.bmodel + wenet_decoder_int8.bmodel    |    1.650% |
@@ -283,6 +283,7 @@ cat online_wer | grep "Overall"
 1. 在使用的模型相同的情况下，wer在不同的测试平台上是相同的。
 2. 由于SDK版本之间的差异，实测的wer与本表有1%以内的差值是正常的。
 3. SE13系列对应CV84X6，CV84X6当前固件codegen不支持FP32，故无FP32模型精度数据。
+4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上用 `wenet.py` 处理 aishell_S0764 的 96 条音频（ctc_greedy_search 模式，按字符统计错误率）：FP16 的流式、非流式识别结果与重编前完全相同（2.700%、2.020%）；INT8 重新校准后，流式为 2.700%（重编前 2.770%），非流式为 2.470%（重编前 2.400%），上表中单独使用 INT8 encoder 的两行已按新模型更新。开启 decoder 重打分的各行需要 beam search 解码模块，本次没有重新测试。
 
 ## 7. 性能测试
 ### 7.1 bmrt_test
@@ -322,12 +323,12 @@ bmrt_test --bmodel models/BM1684/wenet_encoder_fp32.bmodel
 |   SE9-8    | CV186X/wenet_encoder_streaming_fp16.bmodel        |           6.87  |
 |   SE9-8    | CV186X/wenet_encoder_non_streaming_fp16.bmodel    |          44.21  |
 |   SE9-8    | CV186X/wenet_decoder_fp16.bmodel                  |         177.34  |
-|   SE13-64   | CV84X6/wenet_encoder_streaming_fp16.bmodel       |           3.88  |
-|   SE13-64   | CV84X6/wenet_encoder_non_streaming_fp16.bmodel   |          16.69  |
-|   SE13-64   | CV84X6/wenet_decoder_fp16.bmodel                 |          60.78  |
-|   SE13-64   | CV84X6/wenet_encoder_streaming_int8.bmodel       |           2.28  |
-|   SE13-64   | CV84X6/wenet_encoder_non_streaming_int8.bmodel   |          10.01  |
-|   SE13-64   | CV84X6/wenet_decoder_int8.bmodel                 |          51.27  |
+|   SE13-64   | CV84X6/wenet_encoder_streaming_fp16.bmodel       |           3.99  |
+|   SE13-64   | CV84X6/wenet_encoder_non_streaming_fp16.bmodel   |          14.23  |
+|   SE13-64   | CV84X6/wenet_decoder_fp16.bmodel                 |          54.79  |
+|   SE13-64   | CV84X6/wenet_encoder_streaming_int8.bmodel       |           3.38  |
+|   SE13-64   | CV84X6/wenet_encoder_non_streaming_int8.bmodel   |          9.64  |
+|   SE13-64   | CV84X6/wenet_decoder_int8.bmodel                 |          48.58  |
 
 > **测试说明**：
 > 1. 性能测试结果具有一定的波动性；

@@ -271,12 +271,12 @@ bmrt_test --bmodel models/BM1688/image_encoder/sam2_encoder_f16_1b_2core.bmodel
 |   SE9-16      | BM1688/video/sam2_image_decoder.bmodel                     |          16.59     |
 |   SE9-16      | BM1688/video/sam2_memory_attention_nomatmul.bmodel         |        2468.28     |
 |   SE9-16      | BM1688/video/sam2_memory_encoder.bmodel                    |          26.29     |
-|   SE13-64     | CV84X6/image_encoder/sam2_encoder_f16_1b.bmodel          |         153.43     |
-|   SE13-64     | CV84X6/image_decoder/sam2_decoder_f16_1b.bmodel          |           5.63     |
-|   SE13-64     | CV84X6/video/sam2_image_encoder_no_pos.bmodel            |         152.99     |
-|   SE13-64     | CV84X6/video/sam2_image_decoder.bmodel                   |          23.48     |
-|   SE13-64     | CV84X6/video/sam2_memory_attention_nomatmul.bmodel       |        2168.02     |
-|   SE13-64     | CV84X6/video/sam2_memory_encoder.bmodel                  |          13.52     |
+|   SE13-64     | CV84X6/image_encoder/sam2_encoder_f16_1b.bmodel          |         119.72     |
+|   SE13-64     | CV84X6/image_decoder/sam2_decoder_f16_1b.bmodel          |           5.15     |
+|   SE13-64     | CV84X6/video/sam2_image_encoder_no_pos.bmodel            |         119.40     |
+|   SE13-64     | CV84X6/video/sam2_image_decoder.bmodel                   |          11.12     |
+|   SE13-64     | CV84X6/video/sam2_memory_attention_nomatmul.bmodel       |        1849.31     |
+|   SE13-64     | CV84X6/video/sam2_memory_encoder.bmodel                  |          10.11     |
 
 > **测试说明**：  
 > 1. 性能测试结果具有一定的波动性；
@@ -306,3 +306,4 @@ bmrt_test --bmodel models/BM1688/image_encoder/sam2_encoder_f16_1b_2core.bmodel
 > 1. 时间单位均为毫秒(ms)，统计的时间均为平均每张图片处理的时间；
 > 2. 图片分辨率对解码时间影响较大，推理结果对后处理时间影响较大，不同的测试图片可能存在较大差异，不同的阈值对后处理时间影响较大。
 > 3. SE13系列为CV84X6平台，目前仅提供fp16 bmodel（fp32/int8编译受限，见3.2节说明）。
+> 4. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16 模型（上传至 `models_261230/CV84X6.tar.gz`）。重编前后的模型在 SE13-64 上对比：图像分割用 `sam2_image_opencv.py` 跑 val2017 的 1000 张图，两者输出的 mask 完全相同的图片占 46.8%，逐图计算的交并比平均为 0.979；视频分割用 `sam2_video_opencv.py` 跑 100 帧，输出图片的差异像素占比均小于 0.5%。

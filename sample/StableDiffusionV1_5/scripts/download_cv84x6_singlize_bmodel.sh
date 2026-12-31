@@ -19,9 +19,9 @@ pushd $scripts_dir
 if [ ! -d "../models/CV84X6/singlize/" ];
 then
     mkdir -p ../models/CV84X6/singlize/
-    python3 -m dfss --url=open@sophgo.com:sophon-demo/Stable_diffusion_v1_5/CV84X6_singlize_bmodels.zip
-    unzip CV84X6_singlize_bmodels.zip -d ../models/CV84X6/singlize/
-    rm CV84X6_singlize_bmodels.zip
+    python3 -m dfss --url=open@sophgo.com:sophon-demo/Stable_diffusion_v1_5/models_261230/CV84X6.tar.gz
+    tar xzf CV84X6.tar.gz -C ../models
+    rm CV84X6.tar.gz
 
     echo "CV84X6 singlize bmodels download!"
 else

@@ -95,7 +95,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP32 BModel的脚本，请注意修改`gen_fp32bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/BM1688/CV186X/CV84X6**），如：
 
 ```bash
-./scripts/gen_fp32bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_fp32bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684X`下生成`yolov10s_fp32_1b.bmodel`和`yolov10s_fp32_1b.bmodel`文件，即转换好的FP32 BModel。
@@ -105,7 +105,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了TPU-MLIR编译FP16 BModel的脚本，请注意修改`gen_fp16bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，并在执行时指定BModel运行的目标平台（**支持BM1684X/BM1688/CV186X/CV84X6**），如：
 
 ```bash
-./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_fp16bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684X/`下生成`yolov10s_fp16_1b.bmodel`和`yolov10s_fp16_1b.bmodel`文件，即转换好的FP16 BModel。
@@ -115,7 +115,7 @@ chmod -R +x scripts/
 ​本例程在`scripts`目录下提供了量化INT8 BModel的脚本，请注意修改`gen_int8bmodel_mlir.sh`中的onnx模型路径、生成模型目录和输入大小shapes等参数，在执行时输入BModel的目标平台（**支持BM1684X/BM1688/CV186X/CV84X6**），如：
 
 ```bash
-./scripts/gen_int8bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/bm1684x2
+./scripts/gen_int8bmodel_mlir.sh bm1684x #bm1684x/bm1688/cv186x/cv84x6
 ```
 
 ​执行上述命令会在`models/BM1684X`下生成`yolov10s_int8_1b.bmodel`和`yolov10s_int8_1b.bmodel`等文件，即转换好的INT8 BModel。量化模型出现问题可以参考：[Calibration_Guide](../../docs/Calibration_Guide.md)。
@@ -194,6 +194,7 @@ python3 tools/eval_coco.py --gt_path datasets/coco/instances_val2017_1000.json -
 > 2. 由于sdk版本之间可能存在差异，实际运行结果与本表有<0.01的精度误差是正常的；
 > 3. AP@IoU=0.5:0.95为area=all对应的指标。
 > 4. 在搭载了相同TPU和SOPHONSDK的PCIe或SoC平台上，相同程序的精度一致，SE7系列对应BM1684X，SE9系列中，SE9-16对应BM1688，SE9-8对应CV186X；
+> 5. 2026-12-30 使用 TPU-MLIR `1.30b0.post20261216` 重编了 CV84X6 的 FP16/INT8 模型（上传至 `YOLOv10/models_261230/YOLOv10_CV84X6.tar.gz`）。新旧模型在 SE13-64 上用 `yolov10_opencv.py` 跑 COCO val2017 的 1000 张图：FP16 的检测结果完全相同（mAP 0.452 / 0.610）；INT8 重新校准后结果略有差异，mAP 为 0.436 / 0.598（重编前 0.436 / 0.596）。7.1 节 SE13-64 行为重编后模型的实测值（已折算为平均每张图片）。编译命令的参数改用 `cv84x6`。
 
 
 ## 7. 性能测试
@@ -220,9 +221,9 @@ bmrt_test --bmodel models/BM1684X/yolov10s_fp32_1b.bmodel
 |   SE9-8    | CV186X/yolov10s_fp16_1b.bmodel  | 35.65              |
 |   SE9-8    | CV186X/yolov10s_int8_1b.bmodel  | 10.25              |
 |   SE9-8    | CV186X/yolov10s_int8_4b.bmodel  | 9.15               |
-|   SE13-64  | CV84X6/yolov10s_fp16_1b.bmodel | 16.31              |
-|   SE13-64  | CV84X6/yolov10s_int8_1b.bmodel | 11.09              |
-|   SE13-64  | CV84X6/yolov10s_int8_4b.bmodel | 10.06              |
+|   SE13-64  | CV84X6/yolov10s_fp16_1b.bmodel | 12.52              |
+|   SE13-64  | CV84X6/yolov10s_int8_1b.bmodel | 8.66              |
+|   SE13-64  | CV84X6/yolov10s_int8_4b.bmodel | 6.43              |
 > **测试说明**：  
 1. 性能测试结果具有一定的波动性；
 2. `calculate time`已折算为平均每张图片的推理时间；

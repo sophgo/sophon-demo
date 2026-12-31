@@ -15,7 +15,7 @@ function gen_mlir()
 {
     model_transform.py \
         --model_name LightStereo \
-        --model_def ../models/LightStereo-S-SceneFlow.onnx \
+        --model_def ../models/onnx/LightStereo-S-SceneFlow.onnx \
         --input_shapes [[$1,3,384,1248],[$1,3,384,1248]] \
         --mlir LightStereo-S-SceneFlow_$1b.mlir
         # --test_input ../datasets/cali_data/1.npz \
