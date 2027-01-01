@@ -232,3 +232,9 @@ bmrt_test --bmodel models/BM1684X/superpoint_fp32_1b.bmodel
 请参考[FAQ](../../docs/FAQ.md)查看一些常见的问题与解答。
 
 - 当前例程适配的是 SuperGlue。如需运行 LightGlue，可参考 SuperGlue 的模型导出与编译流程替换对应模型，由于模型输入输出不完全相同，需要同步调整前后处理与后处理代码。
+
+### 8.1 修改输入分辨率或 FP16 出现 NaN/匹配失败怎么办？
+
+- SuperPoint/SuperGlue 的输入尺寸（默认 360x640）需要同时修改 SuperPoint 导出尺寸、SuperGlue 导出脚本 `normalize_keypoints_onnx` 中的 `[height, width]` 以及前后处理代码，仅改编译脚本 `--input_shapes` 不够。
+- 使用 512x512 等新尺寸重新导出 SuperPoint 时，归一化层名可能变化（例如出现 `/ReduceL2_output_0_ReduceL2`），需要将该层加入 `superpoint_fp16_qtable` 设为 F32，否则 FP16 descriptor 可能溢出为 NaN 或极大值。可参考 `docs/SuperGlue_Export_Guide.md` 重新导出并先用 ONNX Runtime 验证。
+- `--compare_all` 比对时 GatherElements/Where 等索引相关层可能因 FP16 数值微小差异导致索引不同，可适当放宽 tolerance。
