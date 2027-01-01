@@ -261,6 +261,9 @@ usage rate:4%, memory usage peak 144646144 bytes #memory usage peak是该heap的
 ```
 如果某个heap的`memory usage peak`已经接近`heap size`了，那么可以考虑用这个工具调整设备内存各个heap的大小：[sophon内存修改工具](https://doc.sophgo.com/sdk-docs/v23.07.01/docs_latest_release/docs/SophonSDK_doc/zh/html/appendix/2_mem_edit_tools.html)。
 
+> **补充**：如果报错是 `bm_alloc_gmem failed` / `bm_image_alloc_dev_mem_heap_mask` / `sail.Encoder: alloc vpu-heap device mem failed`（例如 `size = 0x2f7600`，正好是 1920×1080×1.5 字节的 1080P NV12 帧），说明编码器写入视频时 VPU heap 空间不足。可先查看 `bm_vpu_heap_dump` 的 `used`/`memory usage peak`，确认是否有其他进程占用或泄漏，必要时用内存修改工具增大 VPU heap，或降低输出视频分辨率；重启设备后只运行该例程也有助于排除其他进程占用。
+
+
 ### 7.4 刚开机首次执行某个函数慢(比如解码)，重启进程再次运行程序，时间正常
 
 可能是因为文件还没有缓存到内存中导致的刚开始比较慢。
@@ -309,3 +312,10 @@ sudo apt install libjpeg-dev #如果是ubuntu系统
 - SE7/SM7（BM1684X SoC）：`cat /proc/vpuinfo`，其中`vdec coreid 0/1`为解码核，`venc coreid 2`为编码核；
 - SE9：`cat /proc/soph/vpuinfo`；
 - PCIe模式可使用`bm-smi`查看。
+
+### 7.9 使用 SuperGlue/SuperPoint 非 360x640 输入或 FP16 时输出 NaN/匹配失败
+
+1. **FP16 输出 NaN/极大值**：SuperPoint 输出前的归一化层（`ReduceL2`/`ReduceSum`/`Pow`/`Clip`/`Expand`/`descriptors_Div`）在 FP16 下容易溢出。如果使用 `superpoint_fp16_qtable`，请确认 qtable 中的层名与当前导出 ONNX 生成的 MLIR 层名一致；例如 512x512 导出的 ONNX 中归一化节点名可能是 `/ReduceL2_output_0_ReduceL2`，需要将该层（以及 `descriptors_Div` 等）加入 qtable 设为 F32，重新编译后再测试。可用 `model_deploy.py` 的 `--test_input/--test_reference` 或设备端对比 ONNX 输出确认。
+2. **修改 SuperPoint/SuperGlue 输入分辨率**：需要同时修改 SuperPoint 导出的输入尺寸、SuperGlue 导出脚本中 `normalize_keypoints_onnx` 的 `[height, width]`，以及 C++/Python 前后处理中的输入尺寸；仅修改 `model_transform.py` 的 `--input_shapes` 不够。导出后建议先用 ONNX Runtime 确认输出无 NaN 且匹配正常，再编译 bmodel。
+3. **`--compare_all` 报某些 GatherElements/Where 层失败**：SuperGlue 输出包含 argmax/topk 索引，FP16 与 FP32 的微小数值差异可能导致索引不同，属于精度敏感层；可适当放宽 `--tolerance` 或排除这些索引输出层。
+

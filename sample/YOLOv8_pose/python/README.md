@@ -59,3 +59,12 @@ python3 python/yolov8_opencv.py --input datasets/test --bmodel models/BM1684/yol
 python3 python/yolov8_opencv.py --input datasets/dance_1080P.mp4 --bmodel models/BM1684/yolov8s-pose_fp32_1b.bmodel --dev_id 0 --conf_thresh 0.25 --nms_thresh 0.7
 ```
 测试结束后，`yolov8_opencv.py`会将预测的结果画在`results/dance_1080P.avi`中，同时会打印预测结果、推理时间等信息。`yolov8_bmcv.py`会将预测结果画在图片上并保存在`results/images`中。
+
+## 3. 多线程/RTSP 推理注意事项
+
+参考本目录 `yolov8_bmcv.py` 改写成多线程或 RTSP 流推理时，需要注意：
+
+1. **不要复用同一个 `sail.BMImage` 对象跨线程传递**：`decoder.read(handle, img)` 会直接写入传入的 `BMImage`，如果循环里复用同一个 `img` 对象并把它放入队列，后续 `read` 会覆盖之前帧的内容，导致部分帧推理无检测结果。应每帧新建 `sail.BMImage()`，或立即通过 `asnumpy().copy()`/拷贝后再传递。
+2. **不要无锁共享模型实例**：`YOLOv8` 实例内部共享 `sail.Engine`、`sail.Handle`、`sail.Bmcv` 以及输入/输出 tensor，多线程同时调用会出现竞争、结果不稳定。建议每个推理线程使用独立实例，或对推理过程加锁。
+3. **处理解码失败帧**：检查 `decoder.read()` 返回值，RTSP 流断开时调用 `decoder.reconnect()`，不要把解码失败的帧送入模型。
+

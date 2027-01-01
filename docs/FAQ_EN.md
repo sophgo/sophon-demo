@@ -255,6 +255,9 @@ usage rate:4%, memory usage peak 144646144 bytes #memory usage peak is the highe
 ```
 if a heap's `memory usage peak` is very closed to its `heap size`, you can use this tool to manually set each heap's size: [sophon memedit tool](https://doc.sophgo.com/sdk-docs/v23.07.01/docs_latest_release/docs/SophonSDK_doc/zh/html/appendix/2_mem_edit_tools.html).
 
+> **Note**: If the error is `bm_alloc_gmem failed` / `bm_image_alloc_dev_mem_heap_mask` / `sail.Encoder: alloc vpu-heap device mem failed` (for example `size = 0x2f7600`, which is exactly 1920×1080×1.5 bytes for a 1080P NV12 frame), the encoder failed to allocate VPU heap memory when writing the output video. Check `used`/`memory usage peak` in `bm_vpu_heap_dump` to see if other processes occupy or leak VPU memory; enlarge the VPU heap with the memory modification tool if needed, or reduce the output video resolution. Restarting the device and running only this demo also helps rule out other processes.
+
+
 ### 7.4 The first time a function is executed slowly (such as decoding) just after booting, restart the process and run the program again, the time is normal
 
 It may be that the file has not been cached in memory, which is slow at first.
@@ -303,3 +306,9 @@ On SoC devices with some libsophon versions (such as 0.5.3), `bm_get_vpu_instant
 - SE7/SM7 (BM1684X SoC): `cat /proc/vpuinfo`, where `vdec coreid 0/1` are decoder cores and `venc coreid 2` is the encoder core;
 - SE9: `cat /proc/soph/vpuinfo`;
 - PCIe mode: use `bm-smi`.
+
+### 7.9 SuperGlue/SuperPoint outputs NaN or fails to match with non-360x640 input or FP16
+
+1. **FP16 NaN/huge values**: The normalization layers before SuperPoint output (`ReduceL2`/`ReduceSum`/`Pow`/`Clip`/`Expand`/`descriptors_Div`) easily overflow in FP16. When using `superpoint_fp16_qtable`, make sure the layer names in qtable match the MLIR layer names generated from the current ONNX. For example, the 512x512 ONNX may produce `/ReduceL2_output_0_ReduceL2`; add that layer (and `descriptors_Div` etc.) to qtable as F32 and recompile. Verify with `model_deploy.py --test_input/--test_reference` or compare ONNX outputs on device.
+2. **Changing SuperPoint/SuperGlue input resolution**: Update the SuperPoint export input size, `[height, width]` in `normalize_keypoints_onnx` of the SuperGlue export script, and the input size in C++/Python pre/post-processing together. Changing only `--input_shapes` in `model_transform.py` is not enough. Verify the exported ONNX has no NaN and matches correctly with ONNX Runtime before compiling the bmodel.
+3. **`--compare_all` fails on GatherElements/Where layers**: SuperGlue outputs include argmax/topk indices; tiny FP16 vs FP32 differences can change the selected indices, which are precision-sensitive. Relax `--tolerance` or exclude those index outputs.
